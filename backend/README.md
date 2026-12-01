@@ -1,0 +1,52 @@
+# Backend — Saúde em Dados Brasil
+
+API Node.js + Express para consultar dados públicos diretamente na API de Dados Abertos do Ministério da Saúde.
+
+## Requisitos
+
+- Node.js 20 ou superior
+- npm
+
+## Configuração
+
+1. Entre na pasta `backend`.
+2. Copie `.env.example` para `.env`.
+3. Ajuste `CORS_ORIGIN` para a origem do frontend.
+4. Instale dependências com `npm install`.
+5. Inicie com `npm run dev`.
+
+O valor padrão de `MINISTERIO_SAUDE_API_URL` segue o endereço fornecido para a atividade: `https://apidadosabertos.saude.gov.br/v1`. Ele pode ser substituído por variável de ambiente sem alteração no código.
+
+## Rotas
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/health` | Verifica se o backend está ativo |
+| GET | `/api/doencas` | Lista os conjuntos epidemiológicos integrados |
+| GET | `/api/doencas/:slug/dados` | Consulta o endpoint oficial do conjunto |
+
+Slugs disponíveis: `dengue`, `zika`, `chikungunya`, `febre-amarela`, `febre-amarela-epizootias`, `hanseniase`, `leptospirose` e `doenca-de-chagas`.
+
+## Exemplos
+
+```http
+GET /api/doencas/dengue/dados?nu_ano=2024&limit=100
+GET /api/doencas/hanseniase/dados?nu_ano=2023&sg_uf=BA&limit=50
+GET /api/doencas/febre-amarela-epizootias/dados?uf_ocor=BA&ano_ocor=2024
+```
+
+Os parâmetros são validados por conjunto conforme o Swagger oficial. Um filtro que não pertence ao endpoint solicitado é rejeitado com HTTP 400.
+
+## Resposta e integridade
+
+A resposta inclui fonte, URL consultada, horário de obtenção, filtros e o conteúdo JSON retornado pela fonte oficial. O backend não converte respostas de doenças diferentes para um esquema presumido e não inventa indicadores. O período de referência é preenchido somente quando um filtro de ano foi enviado; caso contrário, retorna `null`.
+
+Se o Ministério da Saúde estiver indisponível, o backend retorna erro padronizado HTTP 502. Não há fallback para dados simulados.
+
+## Testes
+
+```bash
+npm test
+```
+
+Os testes automatizados usam um serviço externo simulado apenas para verificar o comportamento interno das rotas. Isso não representa nem substitui teste de conectividade com a API oficial.
