@@ -87,28 +87,28 @@ export function validateDiseaseFilters(disease, query) {
     filters[key] = raw.trim();
   }
 
-  if (filters.nu_ano && !/^\\d{4}$/.test(filters.nu_ano)) {
+  if (filters.nu_ano && !/^\d{4}$/.test(filters.nu_ano)) {
     throw invalid('nu_ano deve conter um ano com quatro dígitos.');
   }
   if (filters.sg_uf) {
     filters.sg_uf = filters.sg_uf.toUpperCase();
     if (!/^[A-Z]{2}$/.test(filters.sg_uf)) throw invalid('sg_uf deve conter a sigla de uma UF.');
   }
-  if (filters.id_municip && !/^\\d{1,7}$/.test(filters.id_municip)) {
+  if (filters.id_municip && !/^\d{1,7}$/.test(filters.id_municip)) {
     throw invalid('id_municip deve conter somente o código numérico do município.');
   }
   if (filters.uf_ocor) {
     filters.uf_ocor = filters.uf_ocor.toUpperCase();
     if (!/^[A-Z]{2}$/.test(filters.uf_ocor)) throw invalid('uf_ocor deve conter a sigla de uma UF.');
   }
-  if (filters.mes_ocor && (!/^\\d{1,2}$/.test(filters.mes_ocor) || Number(filters.mes_ocor) < 1 || Number(filters.mes_ocor) > 12)) {
+  if (filters.mes_ocor && (!/^\d{1,2}$/.test(filters.mes_ocor) || Number(filters.mes_ocor) < 1 || Number(filters.mes_ocor) > 12)) {
     throw invalid('mes_ocor deve estar entre 1 e 12.');
   }
-  if (filters.ano_ocor && !/^\\d{4}$/.test(filters.ano_ocor)) {
+  if (filters.ano_ocor && !/^\d{4}$/.test(filters.ano_ocor)) {
     throw invalid('ano_ocor deve conter um ano com quatro dígitos.');
   }
   for (const key of ['limit', 'offset', 'pagina']) {
-    if (filters[key] !== undefined && !/^\\d+$/.test(filters[key])) throw invalid(key + ' deve ser um número inteiro.');
+    if (filters[key] !== undefined && !/^\d+$/.test(filters[key])) throw invalid(key + ' deve ser um número inteiro.');
   }
   if (filters.limit !== undefined && (Number(filters.limit) < 1 || Number(filters.limit) > 1000)) {
     throw invalid('limit deve estar entre 1 e 1000, conforme a documentação da API.');
