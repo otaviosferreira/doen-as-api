@@ -3,8 +3,12 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { createApiRouter } from './routes/api.js';
 import { createMinisterioSaudeService } from './services/ministerioSaude.js';
+import { createSupabaseRepository } from './repositories/supabaseRepository.js';
 
-export function createApp({ ministerioService = createMinisterioSaudeService() } = {}) {
+export function createApp({
+  ministerioService = createMinisterioSaudeService(),
+  supabaseRepository = createSupabaseRepository()
+} = {}) {
   const app = express();
   const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
     .split(',')
@@ -27,7 +31,7 @@ export function createApp({ ministerioService = createMinisterioSaudeService() }
   app.get('/', (_req, res) => {
     res.json({ name: 'Saúde em Dados Brasil API', docs: '/api/doencas', health: '/api/health' });
   });
-  app.use('/api', createApiRouter({ ministerioService }));
+  app.use('/api', createApiRouter({ ministerioService, supabaseRepository }));
 
   app.use((_req, res) => {
     res.status(404).json({ error: { code: 'ROUTE_NOT_FOUND', message: 'Rota não encontrada.' } });
