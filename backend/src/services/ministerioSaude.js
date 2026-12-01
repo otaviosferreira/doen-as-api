@@ -39,6 +39,13 @@ export function createMinisterioSaudeService({
 
       const raw = await response.text();
       if (!response.ok) {
+        if (response.status === 400) {
+          throw new MinisterioSaudeError(
+            'A API oficial rejeitou os filtros ou campos informados. Confira os parâmetros documentados para este conjunto.',
+            400,
+            'MINISTERIO_API_INVALID_FILTERS'
+          );
+        }
         throw new MinisterioSaudeError(
           'A API do Ministério da Saúde respondeu com HTTP ' + response.status + '.',
           502,
