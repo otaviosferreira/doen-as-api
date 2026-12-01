@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:live": "node scripts/smoke-api.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
