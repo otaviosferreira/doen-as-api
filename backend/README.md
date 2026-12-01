@@ -55,6 +55,8 @@ Para consultar os endpoints oficiais de verdade (sem mocks), execute:
 npm run test:live
 ```
 
+A automação do GitHub Actions executa os testes unitários e também verifica os endpoints oficiais a cada alteração no backend.
+
 É possível testar apenas um conjunto, por exemplo:
 
 ```bash
