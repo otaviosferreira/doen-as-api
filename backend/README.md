@@ -11,12 +11,12 @@ API Node.js + Express para consultar dados públicos diretamente na API de Dados
 
 1. Entre na pasta `backend`.
 2. Copie `.env.example` para `.env`.
-3. Preencha `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` no ambiente local.
+3. Preencha `SUPABASE_URL` e `SUPABASE_SECRET_KEY` no ambiente local.
 4. Ajuste `CORS_ORIGIN` para a origem do frontend.
 5. Instale dependências com `npm install`.
 6. Inicie com `npm run dev`.
 
-**Segurança:** a chave `SUPABASE_SERVICE_ROLE_KEY` é secreta, fica somente no backend e nunca deve ser enviada ao frontend nem commitada no GitHub. O backend usa o cliente administrativo para persistência; o RLS continua habilitado e o acesso direto às tabelas de consultas não é concedido a `anon`/ `authenticated`.
+**Segurança:** use a Secret API Key (`sb_secret_...`) no backend. A chave antiga `service_role` é aceita apenas para compatibilidade. A chave secreta fica somente no servidor, nunca no frontend ou no GitHub. O RLS permanece habilitado; o acesso direto às tabelas de consultas não é concedido a `anon`/ `authenticated`.
 
 O Swagger oficial declara os caminhos dos recursos a partir da raiz do host e não informa `basePath`. Por isso, o valor padrão da API é `https://apidadosabertos.saude.gov.br`.
 
@@ -30,7 +30,7 @@ O Swagger oficial declara os caminhos dos recursos a partir da raiz do host e n�
 | POST | `/api/doencas/:slug/consultas` | Consulta dados oficiais e registra metadados no Supabase |
 | GET | `/api/consultas` | Lista o histórico paginado |
 
-Exemplo de registro de consulta:
+Exemplo de registro:
 
 ```http
 POST /api/doencas/dengue/consultas
