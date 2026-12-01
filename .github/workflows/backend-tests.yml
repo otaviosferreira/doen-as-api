@@ -27,3 +27,5 @@ jobs:
         run: npm install
       - name: Run tests
         run: npm test
+      - name: Verify official Ministry of Health API
+        run: npm run test:live
