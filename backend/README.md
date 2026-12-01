@@ -49,4 +49,18 @@ Se o Ministério da Saúde estiver indisponível, o backend retorna erro padroni
 npm test
 ```
 
+Para consultar os endpoints oficiais de verdade (sem mocks), execute:
+
+```bash
+npm run test:live
+```
+
+É possível testar apenas um conjunto, por exemplo:
+
+```bash
+npm run test:live -- dengue
+```
+
+Esse teste depende de conectividade com a API do Ministério da Saúde e retorna falha se a fonte estiver indisponível.
+
 Os testes automatizados usam um serviço externo simulado apenas para verificar o comportamento interno das rotas. Isso não representa nem substitui teste de conectividade com a API oficial.
