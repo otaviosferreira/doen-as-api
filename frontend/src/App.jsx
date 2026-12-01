@@ -1,0 +1,298 @@
+import { useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import {
+  Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart
+} from 'recharts';
+
+const API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api').replace(/\/$/, '');
+const api = axios.create({ baseURL: API_URL, timeout: 90000 });
+
+const NAV = [
+  { id: 'dashboard', label: 'Visão geral', icon: '▦' },
+  { id: 'doencas', label: 'Doenças', icon: '⌕' },
+  { id: 'consultas', label: 'Consultar dados', icon: '↗' },
+  { id: 'historico', label: 'Histórico', icon: '◷' },
+  { id: 'sobre', label: 'Sobre o projeto', icon: 'ⓘ' }
+];
+
+const UF_OPTIONS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+
+function extractRows(value, depth = 0) {
+  if (Array.isArray(value)) return value.filter(item => item && typeof item === 'object' && !Array.isArray(item));
+  if (!value || typeof value !== 'object' || depth > 5) return [];
+  for (const child of Object.values(value)) {
+    const rows = extractRows(child, depth + 1);
+    if (rows.length) return rows;
+  }
+  return [];
+}
+
+function formatNumber(value) {
+  return new Intl.NumberFormat('pt-BR').format(value);
+}
+
+function displayValue(value) {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+}
+
+function allowedLocationFilter(slug) {
+  if (slug === 'dengue' || slug === 'zika' || slug === 'chikungunya') return 'id_municip';
+  if (slug === 'hanseniase' || slug === 'leptospirose' || slug === 'doenca-de-chagas') return 'sg_uf';
+  if (slug === 'febre-amarela-epizootias') return 'uf_ocor';
+  return null;
+}
+
+function App() {
+  const [page, setPage] = useState('dashboard');
+  const [diseases, setDiseases] = useState([]);
+  const [history, setHistory] = useState([]);
+  const [historyTotal, setHistoryTotal] = useState(0);
+  const [loadingBase, setLoadingBase] = useState(true);
+  const [baseError, setBaseError] = useState('');
+  const [selectedDisease, setSelectedDisease] = useState('dengue');
+  const [year, setYear] = useState('2024');
+  const [locationValue, setLocationValue] = useState('');
+  const [result, setResult] = useState(null);
+  const [queryLoading, setQueryLoading] = useState(false);
+  const [queryError, setQueryError] = useState('');
+  const [queryMessage, setQueryMessage] = useState('');
+  const [search, setSearch] = useState('');
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  const currentDisease = diseases.find(item => item.slug === selectedDisease);
+  const locationParam = allowedLocationFilter(selectedDisease);
+  const rows = useMemo(() => extractRows(result?.data), [result]);
+  const resultKeys = useMemo(() => {
+    const keys = new Set();
+    rows.slice(0, 30).forEach(row => Object.keys(row).forEach(key => keys.add(key)));
+    return [...keys].slice(0, 8);
+  }, [rows]);
+
+  async function loadBase() {
+    setLoadingBase(true);
+    setBaseError('');
+    try {
+      const [catalog, historyResponse] = await Promise.all([
+        api.get('/doencas'),
+        api.get('/consultas?limit=8&offset=0')
+      ]);
+      setDiseases(catalog.data.items || []);
+      setHistory(historyResponse.data.items || []);
+      setHistoryTotal(historyResponse.data.total || 0);
+    } catch (error) {
+      setBaseError(error.response?.data?.error?.message || error.message || 'Não foi possível carregar os dados do servidor.');
+    } finally {
+      setLoadingBase(false);
+    }
+  }
+
+  async function loadHistory() {
+    setHistoryLoading(true);
+    try {
+      const response = await api.get('/consultas?limit=50&offset=0');
+      setHistory(response.data.items || []);
+      setHistoryTotal(response.data.total || 0);
+    } catch (error) {
+      setBaseError(error.response?.data?.error?.message || error.message || 'Não foi possível carregar o histórico.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  useEffect(() => { loadBase(); }, []);
+
+  useEffect(() => {
+    if (page === 'historico') loadHistory();
+  }, [page]);
+
+  async function runQuery(event) {
+    event.preventDefault();
+    if (!currentDisease) return;
+    setQueryLoading(true);
+    setQueryError('');
+    setQueryMessage('');
+    setResult(null);
+    const filters = {};
+    if (year && ['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease)) filters.nu_ano = year;
+    if (locationParam && locationValue.trim()) filters[locationParam] = locationValue.trim().toUpperCase();
+    filters.limit = '100';
+
+    try {
+      const response = await api.post(`/doencas/${selectedDisease}/consultas`, filters);
+      setResult(response.data);
+      setQueryMessage('Consulta realizada e metadados registrados no histórico.');
+      await loadHistory();
+    } catch (error) {
+      setQueryError(error.response?.data?.error?.message || (error.code === 'ECONNABORTED' ? 'A consulta demorou mais que o esperado. Tente novamente.' : error.message) || 'Falha ao consultar os dados.');
+    } finally {
+      setQueryLoading(false);
+    }
+  }
+
+  const filteredDiseases = diseases.filter(item =>
+    (item.name + ' ' + item.category).toLowerCase().includes(search.toLowerCase())
+  );
+
+  const numericChart = useMemo(() => {
+    if (!rows.length) return [];
+    const keys = Object.keys(rows[0]);
+    const yearKey = keys.find(key => /ano|year/i.test(key));
+    const numericKey = keys.find(key => rows.some(row => typeof row[key] === 'number' && Number.isFinite(row[key])));
+    if (!numericKey) return [];
+    if (yearKey) {
+      const grouped = new Map();
+      rows.forEach(row => {
+        const label = String(row[yearKey] ?? 'Não informado');
+        grouped.set(label, (grouped.get(label) || 0) + Number(row[numericKey] || 0));
+      });
+      return [...grouped.entries()].slice(0, 12).map(([periodo, total]) => ({ periodo, total }));
+    }
+    return rows.slice(0, 10).map((row, index) => ({
+      periodo: String(row[ keys.find(key => typeof row[key] === 'string') ] || `Registro ${index + 1}`).slice(0, 18),
+      total: Number(row[numericKey] || 0)
+    }));
+  }, [rows]);
+
+  const activePage = NAV.find(item => item.id === page)?.label || 'Visão geral';
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark">+</div>
+          <div><strong>Saúde em Dados</strong><small>BRASIL · VIGILÂNCIA</small></div>
+        </div>
+        <div className="nav-caption">MENU PRINCIPAL</div>
+        <nav className="nav flex-column">
+          {NAV.map(item => (
+            <button key={item.id} className={`nav-link nav-button ${page === item.id ? 'active' : ''}`} onClick={() => setPage(item.id)}>
+              <span className="nav-icon">{item.icon}</span>{item.label}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="source-indicator"><span className="pulse-dot" /> API do Ministério da Saúde</div>
+          <small>Plataforma acadêmica · AV1</small>
+        </div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <div className="mobile-brand"><span className="brand-mark">+</span><strong>Saúde em Dados Brasil</strong></div>
+          <div className="breadcrumb-label">Plataforma <span>/</span> {activePage}</div>
+          <div className="topbar-right"><span className="live-dot" /> Dados públicos oficiais</div>
+        </header>
+
+        <div className="content-wrap">
+          {baseError && <div className="alert alert-warning d-flex justify-content-between align-items-center"><span>{baseError}</span><button className="btn btn-sm btn-outline-dark" onClick={loadBase}>Tentar novamente</button></div>}
+
+          {page === 'dashboard' && (
+            <>
+              <section className="page-heading">
+                <div><div className="eyebrow">MONITORAMENTO EPIDEMIOLÓGICO</div><h1>Visão geral</h1><p>Acompanhe consultas e explore dados públicos de saúde do Brasil.</p></div>
+                <button className="btn btn-primary-custom" onClick={() => setPage('consultas')}>＋ Nova consulta</button>
+              </section>
+              <section className="stats-grid">
+                <StatCard label="Conjuntos disponíveis" value={loadingBase ? '…' : diseases.length} detail="Catálogo oficial integrado" icon="▤" />
+                <StatCard label="Consultas registradas" value={loadingBase ? '…' : formatNumber(historyTotal)} detail="Histórico no Supabase" icon="◷" />
+                <StatCard label="Fonte de dados" value="DATASUS" detail="Ministério da Saúde" icon="⌁" />
+                <StatCard label="Atualização" value="Sob demanda" detail="Consulta em tempo real" icon="↻" />
+              </section>
+              <section className="dashboard-grid">
+                <div className="panel panel-large">
+                  <div className="panel-heading"><div><h2>Explorar dados epidemiológicos</h2><p>Selecione um conjunto para consultar informações oficiais.</p></div><span className="panel-tag">DADOS REAIS</span></div>
+                  {loadingBase ? <Loading /> : diseases.length ? (
+                    <div className="disease-grid">
+                      {diseases.slice(0, 6).map(item => <button className="disease-tile" key={item.slug} onClick={() => { setSelectedDisease(item.slug); setPage('consultas'); }}>
+                        <span className="tile-icon">⌁</span><span><strong>{item.name}</strong><small>{item.category}</small></span><span className="tile-arrow">↗</span>
+                      </button>)}
+                    </div>
+                  ) : <EmptyState text="O catálogo não retornou conjuntos disponíveis." />}
+                </div>
+                <div className="panel">
+                  <div className="panel-heading"><div><h2>Atividade recente</h2><p>Últimas consultas registradas</p></div></div>
+                  {history.length ? <div className="recent-list">{history.slice(0,5).map(item => <div className="recent-item" key={item.id}><span className="recent-icon">⌕</span><div><strong>{item.doencas?.name || 'Consulta epidemiológica'}</strong><small>{item.ano || 'Período não informado'} · {new Date(item.created_at).toLocaleDateString('pt-BR')}</small></div></div>)}</div> : <EmptyState text="Nenhuma consulta registrada ainda." />}
+                  <button className="text-button" onClick={() => setPage('historico')}>Ver histórico completo →</button>
+                </div>
+              </section>
+              <section className="info-strip"><span className="info-icon">i</span><div><strong>Sobre os indicadores</strong><p>Os indicadores são apresentados somente quando existem dados retornados pela fonte oficial. O catálogo e o histórico não representam contagens epidemiológicas.</p></div></section>
+            </>
+          )}
+
+          {page === 'doencas' && (
+            <>
+              <section className="page-heading"><div><div className="eyebrow">CATÁLOGO OFICIAL</div><h1>Doenças e agravos</h1><p>Conjuntos epidemiológicos disponíveis para consulta na API do Ministério da Saúde.</p></div></section>
+              <div className="toolbar"><div className="search-box"><span>⌕</span><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar doença ou categoria..." /></div><span className="muted-count">{filteredDiseases.length} conjunto(s)</span></div>
+              {loadingBase ? <Loading /> : <div className="catalog-grid">{filteredDiseases.map(item => <article className="catalog-card" key={item.slug}><div className="catalog-card-top"><span className="tile-icon">⌁</span><span className="category-pill">{item.category}</span></div><h3>{item.name}</h3><p>{item.reference || 'Conjunto de dados epidemiológicos públicos.'}</p><div className="catalog-footer"><code>{item.endpoint}</code><button onClick={() => {setSelectedDisease(item.slug);setPage('consultas');}}>Consultar →</button></div></article>)}</div>}
+              {!loadingBase && !filteredDiseases.length && <EmptyState text="Nenhuma doença corresponde à sua busca." />}
+            </>
+          )}
+
+          {page === 'consultas' && (
+            <>
+              <section className="page-heading"><div><div className="eyebrow">CONSULTA À FONTE OFICIAL</div><h1>Consultar dados</h1><p>Defina os filtros e registre a consulta no histórico.</p></div></section>
+              <div className="query-layout">
+                <form className="panel query-panel" onSubmit={runQuery}>
+                  <div className="panel-heading"><div><h2>Parâmetros da consulta</h2><p>Os filtros são enviados ao endpoint específico do conjunto selecionado.</p></div></div>
+                  <label className="form-label">Doença ou conjunto</label>
+                  <select className="form-select custom-select" value={selectedDisease} onChange={e => {setSelectedDisease(e.target.value);setLocationValue('');setResult(null);}} required>
+                    {diseases.map(item => <option value={item.slug} key={item.slug}>{item.name}</option>)}
+                  </select>
+                  {currentDisease && <div className="endpoint-note"><strong>{currentDisease.category}</strong><span>{currentDisease.endpoint}</span></div>}
+                  {['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease) && <>
+                    <label className="form-label mt-3">Ano de referência</label>
+                    <input className="form-control" inputMode="numeric" maxLength="4" pattern="[0-9]{4}" value={year} onChange={e => setYear(e.target.value)} placeholder="Ex.: 2024" />
+                  </>}
+                  {locationParam && <>
+                    <label className="form-label mt-3">{locationParam === 'id_municip' ? 'Código IBGE do município' : 'UF'}</label>
+                    {locationParam === 'sg_uf' || locationParam === 'uf_ocor' ?
+                      <select className="form-select" value={locationValue} onChange={e => setLocationValue(e.target.value)}><option value="">Todas as UFs</option>{UF_OPTIONS.map(uf => <option key={uf}>{uf}</option>)}</select> :
+                      <input className="form-control" value={locationValue} onChange={e => setLocationValue(e.target.value.replace(/\D/g,''))} placeholder="Código IBGE (até 7 dígitos)" maxLength="7" />}
+                  </>}
+                  <div className="filter-note">A consulta usa os parâmetros aceitos pelo conjunto selecionado. O limite é definido em 100 registros por solicitação.</div>
+                  <button className="btn btn-primary-custom w-100 mt-4" type="submit" disabled={queryLoading || loadingBase || !currentDisease}>{queryLoading ? 'Consultando fonte oficial…' : 'Executar consulta e registrar'}</button>
+                  {queryError && <div className="alert alert-danger mt-3 mb-0">{queryError}</div>}
+                  {queryMessage && <div className="alert alert-success mt-3 mb-0">{queryMessage}</div>}
+                </form>
+                <div className="panel source-panel"><div className="source-big-icon">⌁</div><h3>Fonte dos dados</h3><p>Ministério da Saúde — API de Dados Abertos</p><div className="source-detail"><span>Origem</span><strong>apidadosabertos.saude.gov.br</strong></div><div className="source-detail"><span>Persistência</span><strong>Supabase PostgreSQL</strong></div><div className="source-detail"><span>Privacidade</span><strong>Dados públicos agregados</strong></div><small>Esta plataforma tem finalidade informativa e acadêmica. Não realiza diagnóstico.</small></div>
+              </div>
+              {result && <section className="results-section">
+                <div className="results-heading"><div><div className="eyebrow">RESPOSTA DA API OFICIAL</div><h2>Resultado: {result.disease?.name}</h2><p>Referência: {result.referencePeriod || 'Não informada'} · Consulta registrada no histórico.</p></div><span className="success-pill">✓ Consulta registrada</span></div>
+                <div className="result-summary"><div><small>Registros retornados</small><strong>{formatNumber(rows.length)}</strong></div><div><small>Período de referência</small><strong>{result.referencePeriod || '—'}</strong></div><div><small>Identificador</small><strong className="id-value">{result.consultationId}</strong></div></div>
+                {numericChart.length > 1 && <div className="panel chart-panel"><div className="panel-heading"><div><h2>Visualização dos resultados</h2><p>Gráfico construído a partir de campos numéricos retornados pela API.</p></div></div><div className="chart-wrap"><ResponsiveContainer width="100%" height={280}><AreaChart data={numericChart}><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2774d8" stopOpacity={0.25}/><stop offset="95%" stopColor="#2774d8" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e9eef5"/><XAxis dataKey="periodo" tick={{fontSize:11}}/><YAxis tick={{fontSize:11}}/><Tooltip/><Area type="monotone" dataKey="total" stroke="#2774d8" fill="url(#chartFill)" strokeWidth={2}/></AreaChart></ResponsiveContainer></div></div>}
+                <div className="panel table-panel"><div className="panel-heading"><div><h2>Dados retornados</h2><p>{rows.length ? 'Amostra dos registros recebidos da fonte oficial.' : 'A resposta não contém uma lista de registros tabulares.'}</p></div></div>{rows.length && resultKeys.length ? <div className="table-responsive"><table className="table data-table"><thead><tr>{resultKeys.map(key => <th key={key}>{key}</th>)}</tr></thead><tbody>{rows.slice(0,20).map((row,index)=><tr key={index}>{resultKeys.map(key=><td key={key}>{displayValue(row[key])}</td>)}</tr>)}</tbody></table></div> : <EmptyState text="A API respondeu, mas não retornou registros tabulares para exibição nesta consulta." />}</div>
+                <div className="source-footnote">Fonte: <a href={result.sourceUrl} target="_blank" rel="noreferrer">abrir consulta oficial ↗</a> · Obtido em {result.fetchedAt ? new Date(result.fetchedAt).toLocaleString('pt-BR') : '—'}</div>
+              </section>}
+            </>
+          )}
+
+          {page === 'historico' && (
+            <>
+              <section className="page-heading"><div><div className="eyebrow">REGISTROS DE CONSULTA</div><h1>Histórico</h1><p>Consultas realizadas e metadados persistidos no Supabase.</p></div><button className="btn btn-outline-primary" onClick={loadHistory} disabled={historyLoading}>{historyLoading ? 'Atualizando…' : '↻ Atualizar'}</button></section>
+              <div className="panel table-panel"><div className="panel-heading"><div><h2>Consultas registradas</h2><p>{historyTotal} registro(s) no histórico</p></div></div>{historyLoading ? <Loading /> : history.length ? <div className="table-responsive"><table className="table data-table"><thead><tr><th>Doença</th><th>Ano</th><th>UF</th><th>Município</th><th>Fonte</th><th>Data da consulta</th></tr></thead><tbody>{history.map(item=><tr key={item.id}><td><strong>{item.doencas?.name || '—'}</strong></td><td>{item.ano || '—'}</td><td>{item.uf || '—'}</td><td>{item.municipio || '—'}</td><td>{item.fonte || '—'}</td><td>{item.created_at ? new Date(item.created_at).toLocaleString('pt-BR') : '—'}</td></tr>)}</tbody></table></div> : <EmptyState text="Nenhuma consulta registrada. Acesse Consultar dados para realizar a primeira." />}</div>
+            </>
+          )}
+
+          {page === 'sobre' && (
+            <>
+              <section className="page-heading"><div><div className="eyebrow">SOBRE A PLATAFORMA</div><h1>Saúde em Dados Brasil</h1><p>Uma ferramenta acadêmica para explorar informações epidemiológicas públicas.</p></div></section>
+              <div className="about-grid"><article className="panel about-card"><span className="about-icon">◎</span><h2>Objetivo</h2><p>Facilitar a consulta e a visualização de conjuntos de dados epidemiológicos disponibilizados publicamente pelo Ministério da Saúde, respeitando os campos e formatos de cada fonte.</p></article><article className="panel about-card"><span className="about-icon">⌘</span><h2>Tecnologias</h2><ul><li>React.js + Vite</li><li>JavaScript e Bootstrap 5</li><li>Recharts e Axios</li><li>Node.js + Express</li><li>Supabase PostgreSQL</li></ul></article><article className="panel about-card"><span className="about-icon">↗</span><h2>Fontes</h2><p>Dados obtidos diretamente na API de Dados Abertos do Ministério da Saúde.</p><a href="https://apidadosabertos.saude.gov.br/" target="_blank" rel="noreferrer">Documentação oficial ↗</a></article><article className="panel about-card"><span className="about-icon">⚑</span><h2>Uso responsável</h2><p>O sistema não utiliza dados pessoais de pacientes, não inventa indicadores e não substitui orientações de profissionais ou autoridades de saúde.</p></article></div>
+            </>
+          )}
+          <footer className="footer"><span>© {new Date().getFullYear()} Saúde em Dados Brasil</span><span>Dados públicos · Finalidade acadêmica</span></footer>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function StatCard({label,value,detail,icon}) {
+  return <div className="stat-card"><div className="stat-top"><span>{label}</span><span className="stat-icon">{icon}</span></div><strong>{value}</strong><small>{detail}</small></div>;
+}
+function Loading() { return <div className="loading-state"><div className="spinner-border spinner-border-sm text-primary" role="status"/><span>Carregando informações…</span></div>; }
+function EmptyState({text}) { return <div className="empty-state"><span>⌁</span><p>{text}</p></div>; }
+
+export default App;
