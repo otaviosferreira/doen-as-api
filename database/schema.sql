@@ -116,6 +116,12 @@ using ((select auth.uid()) = id)
 with check ((select auth.uid()) = id);
 
 grant usage on schema public to anon, authenticated, service_role;
+revoke all privileges on table
+  public.doencas,
+  public.usuarios,
+  public.consultas,
+  public.historico_consultas
+from public, anon, authenticated;
 grant select on public.doencas to anon, authenticated;
 grant select on public.usuarios to authenticated;
 grant update (nome) on public.usuarios to authenticated;
