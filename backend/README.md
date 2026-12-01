@@ -1,6 +1,6 @@
 # Backend — Saúde em Dados Brasil
 
-API Node.js + Express para consultar dados públicos diretamente na API de Dados Abertos do Ministério da Saúde.
+API Node.js + Express para consultar dados públicos diretamente na API de Dados Abertos do Ministério da Saúde e registrar metadados das consultas no Supabase PostgreSQL.
 
 ## Requisitos
 
@@ -11,58 +11,41 @@ API Node.js + Express para consultar dados públicos diretamente na API de Dados
 
 1. Entre na pasta `backend`.
 2. Copie `.env.example` para `.env`.
-3. Ajuste `CORS_ORIGIN` para a origem do frontend.
-4. Instale dependências com `npm install`.
-5. Inicie com `npm run dev`.
+3. Preencha `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` no ambiente local.
+4. Ajuste `CORS_ORIGIN` para a origem do frontend.
+5. Instale dependências com `npm install`.
+6. Inicie com `npm run dev`.
 
-O Swagger oficial declara os caminhos dos recursos a partir da raiz do host e não informa `basePath`. Por isso, o valor padrão é `https://apidadosabertos.saude.gov.br`. O endereço `/v1/` informado na atividade serve como referência/documentação, mas o teste real dos recursos retornou HTTP 404 quando esse prefixo foi aplicado. A URL-base pode ser substituída por variável de ambiente sem alteração no código.
+**Segurança:** a chave `SUPABASE_SERVICE_ROLE_KEY` é secreta, fica somente no backend e nunca deve ser enviada ao frontend nem commitada no GitHub. O backend usa o cliente administrativo para persistência; o RLS continua habilitado e o acesso direto às tabelas de consultas não é concedido a `anon`/ `authenticated`.
+
+O Swagger oficial declara os caminhos dos recursos a partir da raiz do host e não informa `basePath`. Por isso, o valor padrão da API é `https://apidadosabertos.saude.gov.br`.
 
 ## Rotas
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/health` | Verifica se o backend está ativo |
-| GET | `/api/doencas` | Lista os conjuntos epidemiológicos integrados |
-| GET | `/api/doencas/:slug/dados` | Consulta o endpoint oficial do conjunto |
+| GET | `/api/health` | Verifica o backend |
+| GET | `/api/doencas` | Lista doenças disponíveis |
+| GET | `/api/doencas/:slug/dados` | Consulta dados oficiais sem persistir |
+| POST | `/api/doencas/:slug/consultas` | Consulta dados oficiais e registra metadados no Supabase |
+| GET | `/api/consultas` | Lista o histórico paginado |
 
-Slugs disponíveis: `dengue`, `zika`, `chikungunya`, `febre-amarela`, `febre-amarela-epizootias`, `hanseniase`, `leptospirose` e `doenca-de-chagas`.
-
-## Exemplos
+Exemplo de registro de consulta:
 
 ```http
-GET /api/doencas/dengue/dados?nu_ano=2024&limit=100
-GET /api/doencas/hanseniase/dados?nu_ano=2023&sg_uf=BA&limit=50
-GET /api/doencas/febre-amarela-epizootias/dados?uf_ocor=BA&ano_ocor=2024
+POST /api/doencas/dengue/consultas
+Content-Type: application/json
+
+{ "nu_ano": "2024", "limit": "100" }
 ```
 
-Os parâmetros são validados por conjunto conforme o Swagger oficial. Um filtro que não pertence ao endpoint solicitado é rejeitado com HTTP 400.
-
-## Resposta e integridade
-
-A resposta inclui fonte, URL consultada, horário de obtenção, filtros e o conteúdo JSON retornado pela fonte oficial. O backend não converte respostas de doenças diferentes para um esquema presumido e não inventa indicadores. O período de referência é preenchido somente quando um filtro de ano foi enviado; caso contrário, retorna `null`.
-
-Se o Ministério da Saúde estiver indisponível, o backend retorna erro padronizado HTTP 502. Não há fallback para dados simulados.
+A tabela `consultas` armazena filtros, fonte, URL oficial, período de referência e contagem somente quando a resposta é efetivamente um array. `historico_consultas` armazena resumo técnico da resposta (tipo, campos superiores e quantidade quando conhecida), não os microdados. A aplicação não presume formato uniforme entre endpoints.
 
 ## Testes
 
 ```bash
 npm test
-```
-
-Para consultar os endpoints oficiais de verdade (sem mocks), execute:
-
-```bash
 npm run test:live
 ```
 
-A automação do GitHub Actions executa os testes unitários e também verifica os endpoints oficiais a cada alteração no backend.
-
-É possível testar apenas um conjunto, por exemplo:
-
-```bash
-npm run test:live -- dengue
-```
-
-Esse teste depende de conectividade com a API do Ministério da Saúde e retorna falha se a fonte estiver indisponível.
-
-Os testes automatizados usam um serviço externo simulado apenas para verificar o comportamento interno das rotas. Isso não representa nem substitui teste de conectividade com a API oficial.
+Os testes de rota usam repositório injetado. A verificação real do esquema e da persistência no banco é executada com consultas de validação no projeto Supabase.
