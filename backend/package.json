@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Backend do Saúde em Dados Brasil com integração à API de Dados Abertos do Ministério da Saúde",
+  "description": "Backend do Saúde em Dados Brasil com integração à API de Dados Abertos do Ministério da Saúde e Supabase",
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node src/server.js",
@@ -12,6 +12,7 @@
     "test:live": "node scripts/smoke-api.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.118.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
