@@ -16,7 +16,10 @@ export function createApp({ ministerioService = createMinisterioSaudeService() }
   app.use(cors({
     origin(origin, callback) {
       if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return callback(null, true);
-      return callback(new Error('Origem não autorizada pelo CORS.'));
+      const error = new Error('Origem não autorizada pelo CORS.');
+      error.statusCode = 403;
+      error.code = 'CORS_ORIGIN_DENIED';
+      return callback(error);
     }
   }));
   app.use(express.json({ limit: '100kb' }));
