@@ -73,3 +73,19 @@ test('rejeita corpo não-objeto ao registrar consulta', async () => {
   assert.equal(response.status, 400);
   assert.equal(response.body.error.code, 'INVALID_REQUEST_BODY');
 });
+
+test('retorna 503 quando o Supabase não está configurado', async () => {
+  const app = createApp({
+    ministerioService: { consultar: async () => { throw new Error('não deveria consultar a fonte'); } },
+    supabaseRepository: {
+      isConfigured: false,
+      registrarConsulta: async () => ({ id: 'x' }),
+      listarConsultas: async () => ({ items: [], total: 0 })
+    }
+  });
+  const response = await request(app)
+    .post('/api/doencas/dengue/consultas')
+    .send({ nu_ano: '2024' });
+  assert.equal(response.status, 503);
+  assert.equal(response.body.error.code, 'SUPABASE_NOT_CONFIGURED');
+});
