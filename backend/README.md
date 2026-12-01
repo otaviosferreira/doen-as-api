@@ -15,7 +15,7 @@ API Node.js + Express para consultar dados públicos diretamente na API de Dados
 4. Instale dependências com `npm install`.
 5. Inicie com `npm run dev`.
 
-O valor padrão de `MINISTERIO_SAUDE_API_URL` segue o endereço fornecido para a atividade: `https://apidadosabertos.saude.gov.br/v1`. Ele pode ser substituído por variável de ambiente sem alteração no código.
+O Swagger oficial declara os caminhos dos recursos a partir da raiz do host e não informa `basePath`. Por isso, o valor padrão é `https://apidadosabertos.saude.gov.br`. O endereço `/v1/` informado na atividade serve como referência/documentação, mas o teste real dos recursos retornou HTTP 404 quando esse prefixo foi aplicado. A URL-base pode ser substituída por variável de ambiente sem alteração no código.
 
 ## Rotas
 
