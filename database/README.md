@@ -31,4 +31,4 @@ Crie/consulte a Secret API Key no Supabase Dashboard em **Settings → API Keys 
 
 ## Validação
 
-A migração `create_saude_em_dados_schema` foi aplicada ao banco remoto. A validação incluiu a existência das quatro tabelas, RLS, oito linhas de catálogo e uma gravação/leitura/exclusão técnica de uma consulta de teste, sem deixar registros de teste no banco.
+As migrações `create_saude_em_dados_schema` e `restrict_public_table_privileges` foram aplicadas ao banco remoto. A segunda remove privilégios padrão excessivos de `anon` e `authenticated` e concede somente o acesso mínimo necessário. A validação incluiu a existência das quatro tabelas, RLS, oito linhas de catálogo e uma gravação/leitura/exclusão técnica de uma consulta de teste, sem deixar registros de teste no banco.
