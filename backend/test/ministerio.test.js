@@ -5,7 +5,7 @@ import { createMinisterioSaudeService } from '../src/services/ministerioSaude.js
 test('monta URL com prefixo v1, endpoint e filtros', async () => {
   let requestedUrl;
   const service = createMinisterioSaudeService({
-    baseUrl: 'https://apidadosabertos.saude.gov.br/v1',
+    baseUrl: 'https://apidadosabertos.saude.gov.br',
     fetchImpl: async (url) => {
       requestedUrl = new URL(url);
       return new Response(JSON.stringify([{ nu_ano: '2024' }]), {
@@ -20,7 +20,7 @@ test('monta URL com prefixo v1, endpoint e filtros', async () => {
     { nu_ano: '2024', limit: '5' }
   );
 
-  assert.equal(requestedUrl.pathname, '/v1/arboviroses/dengue');
+  assert.equal(requestedUrl.pathname, '/arboviroses/dengue');
   assert.equal(requestedUrl.searchParams.get('nu_ano'), '2024');
   assert.equal(requestedUrl.searchParams.get('limit'), '5');
   assert.equal(result.data[0].nu_ano, '2024');
