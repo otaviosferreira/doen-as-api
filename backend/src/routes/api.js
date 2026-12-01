@@ -70,6 +70,12 @@ export function createApiRouter({ ministerioService, supabaseRepository }) {
         error.code = 'INVALID_REQUEST_BODY';
         throw error;
       }
+      if (!supabaseRepository?.isConfigured) {
+        const error = new Error('A persistência ainda não está configurada no backend. Defina SUPABASE_URL e SUPABASE_SECRET_KEY.');
+        error.statusCode = 503;
+        error.code = 'SUPABASE_NOT_CONFIGURED';
+        throw error;
+      }
       const filters = validateDiseaseFilters(disease, req.body);
       const result = await ministerioService.consultar(disease, filters);
       const saved = await supabaseRepository.registrarConsulta({ disease, filters, result });
