@@ -18,7 +18,7 @@ export function createMinisterioSaudeService({
 
   return {
     async consultar(disease, filters = {}) {
-      const url = new URL(disease.endpoint.replace(/^\\//, ''), normalizedBase);
+      const url = new URL(disease.endpoint.replace(/^\//, ''), normalizedBase);
       for (const [key, value] of Object.entries(filters)) url.searchParams.set(key, value);
 
       let response;
