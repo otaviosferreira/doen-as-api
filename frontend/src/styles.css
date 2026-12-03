@@ -102,3 +102,47 @@ h1,h2,h3{font-family:Manrope,sans-serif;letter-spacing:-.6px;color:#172b45}
 @media(max-width:1100px){.sidebar{width:220px}.main-area{margin-left:220px}.content-wrap{padding:30px 25px}.topbar{padding:0 25px}.stats-grid{grid-template-columns:repeat(2,1fr)}.catalog-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.sidebar{position:static;width:100%;height:auto;padding:13px 15px}.brand{padding:0 4px 12px}.nav-caption,.sidebar-bottom{display:none}.sidebar .nav{flex-direction:row!important;overflow-x:auto;gap:4px}.nav-button{white-space:nowrap;padding:8px 10px!important;font-size:10px}.nav-icon{font-size:14px;width:auto}.main-area{margin-left:0}.topbar{height:48px;padding:0 17px}.breadcrumb-label{display:none}.mobile-brand{display:flex;align-items:center;gap:8px;font-size:11px;color:#203b59}.mobile-brand .brand-mark{width:25px;height:25px;font-size:17px;border-radius:8px}.topbar-right{font-size:9px}.content-wrap{padding:25px 16px}.page-heading{align-items:flex-start}.page-heading h1{font-size:24px}.page-heading p{font-size:11px;max-width:270px}.stats-grid{gap:9px}.stat-card{padding:14px;min-height:115px}.stat-card>strong{font-size:21px}.dashboard-grid,.query-layout{grid-template-columns:1fr}.disease-grid{grid-template-columns:1fr}.catalog-grid{grid-template-columns:1fr}.about-grid{grid-template-columns:1fr}.result-summary{grid-template-columns:1fr}.results-heading{align-items:flex-start;flex-direction:column}.footer{flex-direction:column}.toolbar{align-items:flex-start;flex-direction:column}.search-box{width:100%}}
 @media(max-width:390px){.nav-button{padding:7px 8px!important}.nav-button .nav-icon{display:none}.stats-grid{grid-template-columns:1fr 1fr}.stat-card>strong{font-size:18px}.topbar-right{display:none}}
+
+
+/* Referência visual AV2: hierarquia editorial, fluxo de dados e transparência */
+.hero-banner{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;min-height:260px;padding:34px 42px;margin-bottom:19px;border-radius:18px;background:linear-gradient(115deg,#0c3547 0%,#0e5962 58%,#087c78 100%);color:#fff;isolation:isolate}
+.hero-copy{position:relative;z-index:2;max-width:650px}
+.hero-kicker{display:inline-block;color:#a6e7d8;font-size:9px;font-weight:800;letter-spacing:1.8px;margin-bottom:13px}
+.hero-banner h1{max-width:610px;color:#fff;font-size:clamp(25px,3vw,38px);line-height:1.13;font-weight:800;letter-spacing:-1.2px;margin:0 0 12px}
+.hero-banner p{max-width:590px;color:#d0e7e7;font-size:12px;line-height:1.75;margin:0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:21px}
+.hero-primary{background:#fff;color:#0c5960;border:1px solid #fff;border-radius:8px;font-size:11px;font-weight:800;padding:10px 15px}
+.hero-primary:hover{background:#e9f8f5;color:#084b51}
+.hero-primary span{margin-left:8px}
+.hero-secondary{border:1px solid #ffffff70;color:#fff;border-radius:8px;font-size:11px;padding:10px 15px}
+.hero-secondary:hover{background:#ffffff18;color:#fff}
+.hero-art{position:absolute;right:5%;top:0;width:310px;height:100%;display:grid;place-items:center;opacity:.95;z-index:1}
+.hero-orbit{position:absolute;border:1px solid #b8f3e72c;border-radius:50%;transform:rotate(-25deg)}
+.orbit-one{width:275px;height:185px}.orbit-two{width:220px;height:255px;transform:rotate(35deg)}
+.hero-cross{position:absolute;right:20px;top:25px;color:#a4e7d9;font-size:32px;font-weight:200}
+.hero-data-card{position:relative;width:155px;height:155px;padding:19px;border:1px solid #ffffff50;border-radius:17px;background:linear-gradient(145deg,#ffffff27,#ffffff0b);box-shadow:0 18px 50px #052a3440;backdrop-filter:blur(8px);transform:rotate(5deg)}
+.hero-data-card span,.hero-data-card small{display:block;color:#b9e7dd;font-size:7px;letter-spacing:1.4px;font-weight:800}
+.hero-data-card strong{display:block;color:#fff;font:800 23px/1.05 Manrope,sans-serif;margin:16px 0}
+.hero-data-card small{font-size:7px}
+.integration-strip{background:#fff;border:1px solid #e5edf0;border-radius:14px;padding:20px 22px;margin-bottom:18px;box-shadow:0 4px 18px #203e5e06}
+.integration-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
+.integration-heading .eyebrow{margin-bottom:4px;color:#16877e}
+.integration-heading h2{font:800 15px Manrope,sans-serif;color:#173b4a;margin:0}
+.integration-status{font-size:9px;color:#16816e;background:#e8f7f2;padding:7px 10px;border-radius:30px;white-space:nowrap;font-weight:700}
+.integration-status i{display:inline-block;width:6px;height:6px;background:#24b47e;border-radius:50%;margin-right:6px}
+.integration-steps{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.integration-step{display:flex;align-items:center;gap:10px;min-width:0}
+.step-number{display:grid;place-items:center;flex:0 0 32px;height:32px;border-radius:9px;background:#e9f6f3;color:#128177;font-size:10px;font-weight:800}
+.integration-step strong,.integration-step small{display:block}
+.integration-step strong{font-size:10px;color:#254657}
+.integration-step small{max-width:145px;font-size:8px;color:#899ca5;line-height:1.45;margin-top:3px}
+.step-arrow{color:#a8c5c4;font-size:17px}
+.limitations-panel{display:grid;grid-template-columns:1fr 1.2fr;gap:25px;padding:24px;background:#f0f7f6;border:1px solid #dcece9;border-radius:14px;margin-top:2px}
+.limitations-panel .eyebrow{color:#16877e;margin-bottom:6px}
+.limitations-panel h2{font:800 16px Manrope,sans-serif;color:#17434b;margin:0 0 7px}
+.limitations-panel p,.limitations-panel li{font-size:10px;line-height:1.7;color:#647f83}
+.limitations-panel p{margin:0}
+.limitations-panel ul{margin:0;padding-left:17px}
+.limitations-panel li+li{margin-top:5px}
+@media(max-width:1050px){.hero-art{right:1%;opacity:.5}.hero-copy{max-width:75%}.integration-steps{flex-wrap:wrap}.step-arrow{display:none}.integration-step{flex:1 1 40%}}
+@media(max-width:760px){.hero-banner{min-height:290px;padding:27px 23px}.hero-copy{max-width:100%}.hero-art{right:-100px;opacity:.24}.hero-banner h1{font-size:27px}.integration-strip{padding:17px}.integration-heading{align-items:flex-start;flex-direction:column}.integration-step{flex-basis:100%}.limitations-panel{grid-template-columns:1fr;gap:12px}}
