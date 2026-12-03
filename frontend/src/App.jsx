@@ -423,7 +423,7 @@ const BRAZIL_STATES = [
 {id:'12',abbr:'AC',name:'Acre'},{id:'27',abbr:'AL',name:'Alagoas'},{id:'16',abbr:'AP',name:'Amapá'},{id:'13',abbr:'AM',name:'Amazonas'},{id:'29',abbr:'BA',name:'Bahia'},{id:'23',abbr:'CE',name:'Ceará'},{id:'53',abbr:'DF',name:'Distrito Federal'},{id:'32',abbr:'ES',name:'Espírito Santo'},{id:'52',abbr:'GO',name:'Goiás'},{id:'21',abbr:'MA',name:'Maranhão'},{id:'51',abbr:'MT',name:'Mato Grosso'},{id:'50',abbr:'MS',name:'Mato Grosso do Sul'},{id:'31',abbr:'MG',name:'Minas Gerais'},{id:'15',abbr:'PA',name:'Pará'},{id:'25',abbr:'PB',name:'Paraíba'},{id:'41',abbr:'PR',name:'Paraná'},{id:'26',abbr:'PE',name:'Pernambuco'},{id:'22',abbr:'PI',name:'Piauí'},{id:'33',abbr:'RJ',name:'Rio de Janeiro'},{id:'24',abbr:'RN',name:'Rio Grande do Norte'},{id:'43',abbr:'RS',name:'Rio Grande do Sul'},{id:'11',abbr:'RO',name:'Rondônia'},{id:'14',abbr:'RR',name:'Roraima'},{id:'42',abbr:'SC',name:'Santa Catarina'},{id:'35',abbr:'SP',name:'São Paulo'},{id:'28',abbr:'SE',name:'Sergipe'},{id:'17',abbr:'TO',name:'Tocantins'}
 ];
 function MunicipalityChoropleth({geo,rows,selected,onSelect}) {
-  const features=geo.features||[];const values=new Map(rows.map(r=>[String(r.code).slice(0,6),r.value]));const points=[];
+  const features=geo.features||[];const values=new Map(rows.map(r=>[String(r.code),r.value]));const points=[];
   function walk(c){if(typeof c[0]==='number'){points.push(c);return;}c.forEach(walk);}
   features.forEach(f=>walk(f.geometry.coordinates));
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
