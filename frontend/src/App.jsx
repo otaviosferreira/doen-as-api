@@ -133,26 +133,26 @@ function App() {
     }
     setMapDetailLoading(true);
     try {
-      // O endpoint documenta id_municip como código da unidade notificadora.
-      // Preservamos o código oficial de 7 dígitos da malha IBGE, sem truncar o dígito verificador.
-      const municipalityCode=String(place.code||'').replace(/\D/g,'');
-      if(municipalityCode.length!==7) throw new Error('O código IBGE do município não foi identificado corretamente na malha.');
+      // A malha do IBGE usa 7 dígitos; o SINAN id_municip usa os 6 dígitos do município notificante.
+      const ibgeCode=String(place.code||'').replace(/\D/g,'');
+      const sinanCode=ibgeCode.length===7?ibgeCode.slice(0,6):ibgeCode;
+      if(sinanCode.length!==6) throw new Error('Código municipal inválido para consulta ao SINAN.');
       const allRecords=[];
       const pageSize=1000;
       let offset=0,complete=true;
       for(let page=0;page<20;page++) {
-        const params={id_municip:municipalityCode,limit:pageSize,offset,campos:'id_municip,nu_notific'};
+        const params={id_municip:sinanCode,limit:pageSize,offset,campos:'nu_notific'};
         if(['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease)) params.nu_ano=year;
         const response=await api.get('/doencas/'+selectedDisease+'/dados',{params,timeout:90000});
-        const batch=extractRows(response.data?.data);
+        const batch=extractRows(response.data);
         allRecords.push(...batch);
         if(batch.length<pageSize) break;
         offset+=pageSize;
         if(page===19) complete=false;
       }
       const count=allRecords.length;
-      setMapRows(count?[{code:municipalityCode,value:count,records:count}]:[]);
-      setMapSelected({...place,value:count,records:allRecords.slice(0,5),recordCount:count,complete,fields:allRecords[0]?Object.keys(allRecords[0]).slice(0,10):[]});
+      setMapRows(count?[{code:ibgeCode,value:count,records:count}]:[]);
+      setMapSelected({...place,value:count,records:allRecords.slice(0,5),recordCount:count,complete,fields:allRecords[0]?Object.keys(allRecords[0]).slice(0,10):[],diseaseName:currentDisease?.name||selectedDisease,year});
       if(!count) setMapNotice('A consulta oficial não retornou notificações para este município e ano. Isso não significa ausência absoluta de doença; significa apenas que a consulta não encontrou registros.');
     } catch(error) {
       setMapSelected({...place,value:null,records:[],fields:[],error:error.response?.data?.error?.message || error.message || 'Não foi possível consultar este município.'});
@@ -162,9 +162,18 @@ function App() {
   async function loadEpidemiologicalMap() {
     setMapLoading(true); setMapError(''); setMapNotice(''); setMapGeo(null); setMapRows([]); setMapSelected(null);
     try {
-      const geometry=await axios.get('https://servicodados.ibge.gov.br/api/v3/malhas/estados/'+mapUF,{params:{formato:'application/vnd.geo+json',intrarregiao:'municipio',qualidade:'minima'},timeout:45000});
+      const [geometry,municipalities]=await Promise.all([
+        axios.get('https://servicodados.ibge.gov.br/api/v3/malhas/estados/'+mapUF,{params:{formato:'application/vnd.geo+json',intrarregiao:'municipio',qualidade:'minima'},timeout:45000}),
+        axios.get('https://servicodados.ibge.gov.br/api/v1/localidades/estados/'+mapUF+'/municipios',{timeout:45000})
+      ]);
       if(!geometry.data?.features?.length) throw new Error('O IBGE não retornou a malha municipal deste estado.');
-      setMapGeo(geometry.data);
+      const namesByCode=new Map((municipalities.data||[]).map(item=>[String(item.id),item.nome]));
+      const namedGeo={...geometry.data,features:geometry.data.features.map(feature=>{
+        const props=feature.properties||{};
+        const code=String(props.codarea??props.CD_MUN??props.id??props.codigo??props.geocodigo??'');
+        return {...feature,properties:{...props,nome:namesByCode.get(code)||props.nome||props.NM_MUN||props.name||'Município '+code}};
+      })};
+      setMapGeo(namedGeo);
       setMapNotice('Malha municipal carregada. Clique em um município para consultar as notificações registradas na API do Ministério da Saúde para o ano selecionado.');
     } catch(error) {
       setMapError(error.response?.data?.error?.message || error.message || 'Não foi possível carregar a malha oficial do IBGE. Tente novamente.');
