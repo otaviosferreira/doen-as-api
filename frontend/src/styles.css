@@ -189,3 +189,28 @@ h1,h2,h3{font-family:Manrope,sans-serif;letter-spacing:-.6px;color:#172b45}
 .formula-note{font-size:11px;color:#526a7e;margin:13px 0 0;line-height:1.6}
 @media(max-width:1000px){.execution-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.timeline-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.map-layout{grid-template-columns:1fr}.indicator-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.plan-grid{grid-template-columns:1fr}.requirements-list{columns:1}.execution-grid{grid-template-columns:1fr 1fr}.timeline-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.map-filters,.indicator-filter-grid,.rate-grid{grid-template-columns:1fr}.map-frame{height:280px}.indicator-cards{grid-template-columns:1fr 1fr}}
+
+
+/* Mapa epidemiológico com malhas oficiais */
+.live-map-controls{padding:18px 20px;margin-bottom:15px}
+.live-map-controls .map-filters{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;margin-bottom:10px}
+.map-action-wrap{display:flex;align-items:end}
+.map-action-wrap .btn{width:100%;min-height:39px}
+.map-source-line{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #edf1f5;padding-top:10px;color:#70859a;font-size:10px}
+.live-map-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.85fr);gap:15px;align-items:stretch}
+.live-map-panel{min-width:0}
+.municipality-map-wrap{width:100%;overflow:hidden;background:#f7fafc;border:1px solid #e5edf2;border-radius:10px;min-height:360px;display:flex;align-items:center;justify-content:center}
+.municipality-map{display:block;width:100%;height:auto;max-height:620px}
+.municipality-shape{cursor:pointer;transition:fill .15s ease,opacity .15s ease}
+.municipality-shape:hover{stroke:#123c58;stroke-width:1.6;opacity:.86}
+.municipality-shape.selected{stroke:#092f4d;stroke-width:2.4}
+.map-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:13px;color:#60768a;font-size:9px}
+.map-legend span{display:flex;align-items:center;gap:6px}
+.map-legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.legend-low{background:#c5e9e3}.legend-mid{background:#55b9aa}.legend-high{background:#087e78}.legend-none{background:#e8edf1;border:1px solid #d5dfe6}
+.live-map-details{min-width:0}
+.map-kpi{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #edf1f5;font-size:11px;color:#63798c}
+.map-kpi strong{color:#0a837d}
+.live-map-details small{display:block;margin-top:18px;color:#8394a2;font-size:9px;line-height:1.65}
+@media(max-width:900px){.live-map-layout{grid-template-columns:1fr}.live-map-controls .map-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.live-map-controls .map-filters{grid-template-columns:1fr}.map-source-line{flex-direction:column}.municipality-map-wrap{min-height:240px}}
