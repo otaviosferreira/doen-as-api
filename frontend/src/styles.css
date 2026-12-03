@@ -242,3 +242,9 @@ h1,h2,h3{font-family:Manrope,sans-serif;letter-spacing:-.6px;color:#172b45}
 .live-map-details{width:100%}
 @media(max-width:900px){.municipality-map-wrap{min-height:480px;padding:10px}}
 @media(max-width:560px){.municipality-map-wrap{min-height:350px;padding:5px}}
+
+
+/* Pesquisa de estado no mapa epidemiológico */
+.map-state-filter{display:flex;flex-direction:column;gap:7px;min-width:220px}
+.map-state-filter input{min-width:0}
+.map-state-empty{color:#a15c00;font-size:11px;line-height:1.35}
