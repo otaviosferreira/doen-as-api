@@ -133,14 +133,15 @@ function App() {
     }
     setMapDetailLoading(true);
     try {
-      // SINAN usa o código municipal de seis dígitos; a malha do IBGE usa sete (inclui dígito verificador).
-      const sinanMunicipalityCode=String(place.code||'').replace(/\D/g,'').slice(0,6);
-      if(sinanMunicipalityCode.length!==6) throw new Error('O código IBGE do município não pôde ser convertido para o código municipal do SINAN.');
+      // O endpoint documenta id_municip como código da unidade notificadora.
+      // Preservamos o código oficial de 7 dígitos da malha IBGE, sem truncar o dígito verificador.
+      const municipalityCode=String(place.code||'').replace(/\D/g,'');
+      if(municipalityCode.length!==7) throw new Error('O código IBGE do município não foi identificado corretamente na malha.');
       const allRecords=[];
       const pageSize=1000;
       let offset=0,complete=true;
       for(let page=0;page<20;page++) {
-        const params={id_municip:sinanMunicipalityCode,limit:pageSize,offset,campos:'id_municip,nu_notific'};
+        const params={id_municip:municipalityCode,limit:pageSize,offset,campos:'id_municip,nu_notific'};
         if(['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease)) params.nu_ano=year;
         const response=await api.get('/doencas/'+selectedDisease+'/dados',{params,timeout:90000});
         const batch=extractRows(response.data?.data);
@@ -150,7 +151,7 @@ function App() {
         if(page===19) complete=false;
       }
       const count=allRecords.length;
-      setMapRows(count?[{code:sinanMunicipalityCode,value:count,records:count}]:[]);
+      setMapRows(count?[{code:municipalityCode,value:count,records:count}]:[]);
       setMapSelected({...place,value:count,records:allRecords.slice(0,5),recordCount:count,complete,fields:allRecords[0]?Object.keys(allRecords[0]).slice(0,10):[]});
       if(!count) setMapNotice('A consulta oficial não retornou notificações para este município e ano. Isso não significa ausência absoluta de doença; significa apenas que a consulta não encontrou registros.');
     } catch(error) {
@@ -431,8 +432,17 @@ function MunicipalityChoropleth({geo,rows,selected,onSelect}) {
   const numbers=rows.map(r=>r.value).sort((a,b)=>a-b),low=numbers[0],high=numbers[numbers.length-1];
   const getCode=f=>{const p=f.properties||{};const v=p.codarea??p.CD_MUN??p.id??p.codigo??p.geocodigo;return v===undefined?null:String(v).padStart(7,'0');};
   const pathFor=g=>{const polygons=g.type==='Polygon'?[g.coordinates]:g.coordinates;return polygons.map(poly=>poly.map(ring=>ring.map((p,i)=>{const xy=project(p);return (i?'L':'M')+xy[0].toFixed(1)+','+xy[1].toFixed(1);}).join(' ')+' Z').join(' ')).join(' ');};
-  const color=v=>v===undefined?'#e8edf1':high===low?'#159b91':(v-low)/(high-low)<.33?'#c5e9e3':(v-low)/(high-low)<.66?'#55b9aa':'#087e78';
-  return <div className="municipality-map-wrap"><svg className="municipality-map" viewBox={'0 0 '+w+' '+h} role="img" aria-label="Mapa municipal oficial">{features.map((f,i)=>{const code=getCode(f),value=values.get(code?.slice(0,6)),name=f.properties?.nome||f.properties?.NM_MUN||f.properties?.name||('Município '+(code||i+1));return <path key={code||i} d={pathFor(f.geometry)} fill={color(value)} className={selected?.code===code?'municipality-shape selected':'municipality-shape'} stroke="#fff" strokeWidth=".65" vectorEffect="non-scaling-stroke" onClick={()=>onSelect({code,name,value:value??null})}><title>{name+' · IBGE '+(code||'não identificado')+' · '+(value===undefined?'Sem dado':formatNumber(value))}</title></path>;})}</svg></div>;
+  const color=v=>v===undefined?'#dce6ed':high===low?'#159b91':(v-low)/(high-low)<.33?'#b9e4dc':(v-low)/(high-low)<.66?'#4bb5a7':'#087e78';
+  const municipalityName=f=>f.properties?.nome||f.properties?.NM_MUN||f.properties?.name||'Município sem nome';
+  return <div className="municipality-map-block">
+    <label className="municipality-picker-label">Localizar município
+      <select className="form-select" value={selected?.code||''} onChange={e=>{const feature=features.find(f=>getCode(f)===e.target.value);if(feature)onSelect({code:getCode(feature),name:municipalityName(feature),value:null});}}>
+        <option value="">Selecione pelo nome…</option>
+        {features.map((f,i)=><option key={getCode(f)||i} value={getCode(f)||''}>{municipalityName(f)}</option>)}
+      </select>
+    </label>
+    <div className="municipality-map-wrap"><svg className="municipality-map" viewBox={'0 0 '+w+' '+h} role="img" aria-label="Mapa municipal oficial, selecione um município">{features.map((f,i)=>{const code=getCode(f),value=values.get(code),name=municipalityName(f);return <path key={code||i} d={pathFor(f.geometry)} fill={color(value)} className={selected?.code===code?'municipality-shape selected':'municipality-shape'} stroke="#ffffff" strokeWidth="1.15" vectorEffect="non-scaling-stroke" onClick={()=>onSelect({code,name,value:value??null})}><title>{name+' · IBGE '+(code||'não identificado')+' · '+(value===undefined?'Sem dado':formatNumber(value))}</title></path>;})}</svg></div>
+  </div>;
 }
 
 function exportRowsCsv(rows, filename) {
