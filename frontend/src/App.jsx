@@ -15,7 +15,6 @@ const NAV = [
   { id: 'historico', label: 'Histórico', icon: '◷' },
   { id: 'indicadores', label: 'Indicadores', icon: '▥' },
   { id: 'mapas', label: 'Mapas', icon: '⌖' },
-  { id: 'plano', label: 'Plano do projeto', icon: '☷' },
   { id: 'sobre', label: 'Sobre o projeto', icon: 'ⓘ' }
 ];
 
@@ -303,17 +302,6 @@ function App() {
           )}
 
 
-          {page === 'plano' && (
-            <>
-              <section className="page-heading"><div><div className="eyebrow">PLANEJAMENTO DE EQUIPE</div><h1>Plano do projeto</h1><p>Requisitos, execução em 20 etapas, cronograma de 15 dias e critérios de avaliação.</p></div></section>
-              <div className="plan-grid">
-                <section className="panel"><h2>Requisitos funcionais · RF01–RF20</h2><ol className="requirements-list">{['Selecionar fonte','Exibir proveniência','Filtrar doença','Filtrar período','Filtrar território','Consultar API própria','Mostrar carregamento','Tratar acesso negado','Tratar falha de rede','Validar schema','Normalizar campos presentes','Exibir indicadores','Comparar recortes','Exibir mapa','Associar código IBGE','Mostrar qualidade territorial','Calcular taxa com denominador','Exportar agregado','Consultar documentação','Registrar auditoria'].map((v,i)=><li key={i}><b>RF{String(i+1).padStart(2,'0')}</b> {v}</li>)}</ol></section>
-                <section className="panel"><h2>Requisitos não funcionais · RNF01–RNF15</h2><ol className="requirements-list">{['Proteger credenciais','Minimizar dados pessoais','Garantir acessibilidade','Manter rastreabilidade','Controlar tempo de resposta','Tratar timeout','Respeitar limites de requisição','Paginar respostas','Cache com validade','Testes automatizados','Interface responsiva','Logs sem segredos','Separar ambientes','Documentar limitações','Versionar transformações'].map((v,i)=><li key={i}><b>RNF{String(i+1).padStart(2,'0')}</b> {v}</li>)}</ol></section>
-              </div>
-              <section className="panel"><h2>Execução em 20 etapas</h2><div className="execution-grid">{['Mapear fontes oficiais','Definir arquitetura','Criar repositório','Modelar banco de dados','Configurar Supabase','Implementar API Express','Criar catálogo de doenças','Validar filtros','Implementar persistência','Configurar CORS e segurança','Criar interface React','Implementar consultas','Construir indicadores','Adicionar exportação CSV','Criar mapas territoriais','Adicionar metodologia','Testar integração','Publicar backend','Publicar frontend','Validar entrega e documentação'].map((v,i)=><div className="execution-item" key={i}><span>{String(i+1).padStart(2,'0')}</span>{v}</div>)}</div></section>
-              <section className="panel"><h2>Cronograma de 15 dias</h2><div className="timeline-grid">{['Planejamento e requisitos','Fontes e arquitetura','Banco e backend','Integração e validação','Frontend e navegação','Indicadores e gráficos','Território e mapas','Exportação e auditoria','Testes funcionais','Testes não funcionais','Correções','Documentação','Deploy e configuração','Validação final','Entrega e apresentação'].map((v,i)=><div className="timeline-item" key={i}><b>Dia {i+1}</b><span>{v}</span></div>)}</div></section>
-            </>
-          )}
           {page === 'mapas' && (
             <>
               <section className="page-heading"><div><div className="eyebrow">TERRITÓRIO & INCERTEZA</div><h1>Mapas demonstrativos</h1><p>Base cartográfica para orientação; marcadores não representam geometrias oficiais nem valores epidemiológicos.</p></div></section>
