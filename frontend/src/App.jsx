@@ -139,7 +139,7 @@ function App() {
     setMapLoading(true); setMapError(''); setMapNotice(''); setMapGeo(null); setMapRows([]); setMapSelected(null);
     try {
       const [geometry,response]=await Promise.all([
-        axios.get('https://servicodados.ibge.gov.br/api/v3/malhas/estados/'+mapUF+'/municipios',{params:{formato:'application/vnd.geo+json',resolucao:2},timeout:45000}),
+        axios.get('https://servicodados.ibge.gov.br/api/v3/malhas/estados/'+mapUF,{params:{formato:'application/vnd.geo+json',intrarregiao:'municipio',qualidade:'minima'},timeout:45000}),
         api.get('/doencas/'+selectedDisease+'/dados',{params:{...( ['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease)?{nu_ano:year}:selectedDisease==='febre-amarela-epizootias'?{ano_ocor:year}:{}),limit:1000},timeout:90000})
       ]);
       if(!geometry.data?.features?.length) throw new Error('O IBGE não retornou a malha municipal deste estado.');
