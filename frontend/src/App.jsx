@@ -191,15 +191,38 @@ function App() {
 
           {page === 'dashboard' && (
             <>
-              <section className="page-heading">
-                <div><div className="eyebrow">MONITORAMENTO EPIDEMIOLÓGICO</div><h1>Visão geral</h1><p>Acompanhe consultas e explore dados públicos de saúde do Brasil.</p></div>
-                <button className="btn btn-primary-custom" onClick={() => setPage('consultas')}>＋ Nova consulta</button>
+              <section className="hero-banner">
+                <div className="hero-copy">
+                  <span className="hero-kicker">PLATAFORMA DE DADOS EM SAÚDE · BRASIL</span>
+                  <h1>Informação confiável para compreender a saúde pública.</h1>
+                  <p>Explore conjuntos epidemiológicos oficiais, realize consultas por período e região e acompanhe os registros gerados pela plataforma.</p>
+                  <div className="hero-actions">
+                    <button className="btn btn-light hero-primary" onClick={() => setPage('consultas')}>Começar uma consulta <span>↗</span></button>
+                    <button className="btn hero-secondary" onClick={() => setPage('doencas')}>Explorar conjuntos</button>
+                  </div>
+                </div>
+                <div className="hero-art" aria-hidden="true">
+                  <div className="hero-orbit orbit-one"></div><div className="hero-orbit orbit-two"></div>
+                  <div className="hero-cross">+</div><div className="hero-data-card"><span>BASE PÚBLICA</span><strong>Saúde<br/>em dados</strong><small>BRASIL · DATASUS</small></div>
+                </div>
               </section>
               <section className="stats-grid">
                 <StatCard label="Conjuntos disponíveis" value={loadingBase ? '…' : diseases.length} detail="Catálogo oficial integrado" icon="▤" />
                 <StatCard label="Consultas registradas" value={loadingBase ? '…' : formatNumber(historyTotal)} detail="Histórico no Supabase" icon="◷" />
                 <StatCard label="Fonte de dados" value="DATASUS" detail="Ministério da Saúde" icon="⌁" />
                 <StatCard label="Atualização" value="Sob demanda" detail="Consulta em tempo real" icon="↻" />
+              </section>
+              <section className="integration-strip">
+                <div className="integration-heading"><div><span className="eyebrow">FLUXO DE INFORMAÇÃO</span><h2>Da fonte oficial à análise</h2></div><span className="integration-status"><i></i> Plataforma operacional</span></div>
+                <div className="integration-steps">
+                  <div className="integration-step"><span className="step-number">01</span><div><strong>Fonte oficial</strong><small>API de Dados Abertos do Ministério da Saúde</small></div></div>
+                  <span className="step-arrow">→</span>
+                  <div className="integration-step"><span className="step-number">02</span><div><strong>Consulta segura</strong><small>Backend Node.js e Express</small></div></div>
+                  <span className="step-arrow">→</span>
+                  <div className="integration-step"><span className="step-number">03</span><div><strong>Histórico</strong><small>Metadados persistidos no Supabase</small></div></div>
+                  <span className="step-arrow">→</span>
+                  <div className="integration-step"><span className="step-number">04</span><div><strong>Visualização</strong><small>Indicadores e registros retornados</small></div></div>
+                </div>
               </section>
               <section className="dashboard-grid">
                 <div className="panel panel-large">
@@ -279,7 +302,11 @@ function App() {
           {page === 'sobre' && (
             <>
               <section className="page-heading"><div><div className="eyebrow">SOBRE A PLATAFORMA</div><h1>Saúde em Dados Brasil</h1><p>Uma ferramenta acadêmica para explorar informações epidemiológicas públicas.</p></div></section>
-              <div className="about-grid"><article className="panel about-card"><span className="about-icon">◎</span><h2>Objetivo</h2><p>Facilitar a consulta e a visualização de conjuntos de dados epidemiológicos disponibilizados publicamente pelo Ministério da Saúde, respeitando os campos e formatos de cada fonte.</p></article><article className="panel about-card"><span className="about-icon">⌘</span><h2>Tecnologias</h2><ul><li>React.js + Vite</li><li>JavaScript e Bootstrap 5</li><li>Recharts e Axios</li><li>Node.js + Express</li><li>Supabase PostgreSQL</li></ul></article><article className="panel about-card"><span className="about-icon">↗</span><h2>Fontes</h2><p>Dados obtidos diretamente na API de Dados Abertos do Ministério da Saúde.</p><a href="https://apidadosabertos.saude.gov.br/" target="_blank" rel="noreferrer">Documentação oficial ↗</a></article><article className="panel about-card"><span className="about-icon">⚑</span><h2>Uso responsável</h2><p>O sistema não utiliza dados pessoais de pacientes, não inventa indicadores e não substitui orientações de profissionais ou autoridades de saúde.</p></article></div>
+              <div className="about-grid"><article className="panel about-card"><span className="about-icon">◎</span><h2>Objetivo</h2><p>Facilitar a consulta e a visualização de conjuntos de dados epidemiológicos disponibilizados publicamente pelo Ministério da Saúde, respeitando os campos e formatos de cada fonte.</p></article><article className="panel about-card"><span className="about-icon">⌘</span><h2>Arquitetura tecnológica</h2><ul><li>React.js + Vite e Bootstrap 5</li><li>Axios para comunicação HTTP</li><li>Recharts para gráficos</li><li>Node.js + Express no backend</li><li>Supabase PostgreSQL para histórico</li><li>Vercel (frontend) e Render (API)</li></ul></article><article className="panel about-card"><span className="about-icon">↗</span><h2>Fontes oficiais</h2><p>Os conjuntos são consultados na API de Dados Abertos do Ministério da Saúde. Cada resposta mantém a referência da fonte e a data de obtenção quando disponíveis.</p><a href="https://apidadosabertos.saude.gov.br/" target="_blank" rel="noreferrer">Documentação oficial ↗</a></article><article className="panel about-card"><span className="about-icon">⚑</span><h2>Uso responsável</h2><p>A plataforma tem finalidade acadêmica e informativa. Não realiza diagnóstico, não substitui autoridades de saúde e não deve ser usada isoladamente para decisões clínicas.</p></article></div>
+              <section className="limitations-panel">
+                <div><span className="eyebrow">TRANSPARÊNCIA</span><h2>Limitações e interpretação dos dados</h2><p>Os resultados dependem da disponibilidade, atualização, estrutura e qualidade de cada conjunto publicado pela fonte oficial.</p></div>
+                <ul><li>Nem todos os conjuntos aceitam os mesmos filtros ou possuem os mesmos campos.</li><li>Ausência de registros na resposta não significa necessariamente ausência da doença.</li><li>Gráficos são montados a partir dos campos numéricos retornados; não representam estimativas independentes.</li><li>O histórico registra metadados das consultas e não deve ser interpretado como total de casos.</li></ul>
+              </section>
             </>
           )}
           <footer className="footer"><span>© {new Date().getFullYear()} Saúde em Dados Brasil</span><span>Dados públicos · Finalidade acadêmica</span></footer>
