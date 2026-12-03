@@ -64,6 +64,7 @@ function App() {
   const [search, setSearch] = useState('');
   const [historyLoading, setHistoryLoading] = useState(false);
   const [mapUF, setMapUF] = useState('29');
+  const [mapStateSearch, setMapStateSearch] = useState('');
   const [mapGeo, setMapGeo] = useState(null);
   const [mapRows, setMapRows] = useState([]);
   const [mapLoading, setMapLoading] = useState(false);
@@ -72,6 +73,7 @@ function App() {
   const [mapSelected, setMapSelected] = useState(null);
   const [mapDetailLoading, setMapDetailLoading] = useState(false);
 
+  const filteredMapStates = BRAZIL_STATES.filter(uf => (uf.name + ' ' + uf.abbr).toLocaleLowerCase('pt-BR').includes(mapStateSearch.toLocaleLowerCase('pt-BR').trim()));
   const currentDisease = diseases.find(item => item.slug === selectedDisease);
   const locationParam = allowedLocationFilter(selectedDisease);
   const rows = useMemo(() => extractRows(result?.data), [result]);
@@ -377,7 +379,13 @@ function App() {
             <>
               <section className="page-heading"><div><div className="eyebrow">VIGILÂNCIA TERRITORIAL</div><h1>Mapa epidemiológico</h1><p>Malhas oficiais do IBGE e registros consultados na API do Ministério da Saúde.</p></div></section>
               <section className="panel live-map-controls"><div className="map-filters">
-                <label>Estado<select className="form-select" value={mapUF} onChange={e=>{setMapUF(e.target.value);setMapSelected(null);}}>{BRAZIL_STATES.map(uf=><option key={uf.id} value={uf.id}>{uf.name} ({uf.abbr})</option>)}</select></label>
+                <label className="map-state-filter">Pesquisar estado
+                  <input className="form-control" type="search" value={mapStateSearch} onChange={e=>setMapStateSearch(e.target.value)} placeholder="Digite o nome ou a sigla (ex.: Bahia ou BA)" aria-label="Pesquisar estado por nome ou sigla"/>
+                  <select className="form-select" value={mapUF} onChange={e=>{setMapUF(e.target.value);setMapSelected(null);}}>
+                    {filteredMapStates.length?filteredMapStates.map(uf=><option key={uf.id} value={uf.id}>{uf.name} ({uf.abbr})</option>):<option value={mapUF}>{BRAZIL_STATES.find(uf=>uf.id===mapUF)?.name||'Estado atual'} ({BRAZIL_STATES.find(uf=>uf.id===mapUF)?.abbr||'—'})</option>}
+                  </select>
+                  {!filteredMapStates.length&&<small className="map-state-empty">Nenhum estado encontrado. Pesquise pelo nome ou sigla.</small>}
+                </label>
                 <label>Doença<select className="form-select" value={selectedDisease} onChange={e=>{setSelectedDisease(e.target.value);setMapSelected(null);}}>{diseases.map(d=><option key={d.slug} value={d.slug}>{d.name}</option>)}</select></label>
                 <label>Ano de referência<input className="form-control" inputMode="numeric" maxLength="4" value={year} onChange={e=>setYear(e.target.value)}/></label>
                 <div className="map-action-wrap"><button className="btn btn-primary-custom" onClick={loadEpidemiologicalMap} disabled={mapLoading}>{mapLoading?'Carregando…':'Atualizar mapa'}</button></div>
