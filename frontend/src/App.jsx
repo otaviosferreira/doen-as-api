@@ -68,6 +68,7 @@ function App() {
   const [mapRows, setMapRows] = useState([]);
   const [mapLoading, setMapLoading] = useState(false);
   const [mapError, setMapError] = useState('');
+  const [mapNotice, setMapNotice] = useState('');
   const [mapSelected, setMapSelected] = useState(null);
 
   const currentDisease = diseases.find(item => item.slug === selectedDisease);
@@ -120,17 +121,17 @@ function App() {
 
 
   async function loadEpidemiologicalMap() {
-    setMapLoading(true); setMapError(''); setMapGeo(null); setMapRows([]); setMapSelected(null);
+    setMapLoading(true); setMapError(''); setMapNotice(''); setMapGeo(null); setMapRows([]); setMapSelected(null);
     try {
       const [geometry,response]=await Promise.all([
         axios.get('https://servicodados.ibge.gov.br/api/v3/malhas/estados/'+mapUF+'/municipios',{params:{formato:'application/vnd.geo+json',resolucao:2},timeout:45000}),
-        api.get('/doencas/'+selectedDisease+'/dados',{params:{nu_ano:year,limit:1000},timeout:90000})
+        api.get('/doencas/'+selectedDisease+'/dados',{params:{...( ['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease)?{nu_ano:year}:selectedDisease==='febre-amarela-epizootias'?{ano_ocor:year}:{}),limit:1000},timeout:90000})
       ]);
       if(!geometry.data?.features?.length) throw new Error('O IBGE não retornou a malha municipal deste estado.');
       setMapGeo(geometry.data);
       const grouped=aggregateMunicipalRows(response.data?.data);
       setMapRows(grouped.filter(row=>row.code.startsWith(mapUF)));
-      if(!grouped.length) setMapError('A malha oficial foi carregada, mas a resposta da API de saúde não trouxe código municipal e campo numérico compatíveis. Nenhum valor foi inventado.');
+      if(!grouped.length) setMapNotice('A malha oficial foi carregada, mas a resposta da API de saúde não trouxe código municipal e campo numérico compatíveis. O mapa permanece sem valores epidemiológicos; nenhum número foi inventado.');
     } catch(error) {
       setMapError(error.response?.data?.error?.message || error.message || 'Não foi possível carregar as fontes oficiais. Tente novamente.');
     } finally { setMapLoading(false); }
@@ -340,7 +341,7 @@ function App() {
               </div><div className="map-source-line"><span>Malha territorial: IBGE</span><span>Dados epidemiológicos: Ministério da Saúde</span></div></section>
               <div className="live-map-layout">
                 <section className="panel live-map-panel"><div className="panel-heading"><div><h2>{BRAZIL_STATES.find(x=>x.id===mapUF)?.name || 'Brasil'} · municípios</h2><p>Selecione um município para consultar o valor encontrado.</p></div><span className="panel-tag">MALHA OFICIAL</span></div>
-                  {mapLoading?<Loading/>:mapError?<div className="alert alert-warning">{mapError}</div>:mapGeo?<MunicipalityChoropleth geo={mapGeo} rows={mapRows} selected={mapSelected} onSelect={setMapSelected}/>:<EmptyState text="Carregue a malha do IBGE e consulte os dados oficiais."/>}
+                  {mapLoading?<Loading/>:mapError?<div className="alert alert-warning">{mapError}</div>:mapGeo?<><MunicipalityChoropleth geo={mapGeo} rows={mapRows} selected={mapSelected} onSelect={setMapSelected}/>{mapNotice&&<div className="alert alert-warning mt-3">{mapNotice}</div>}</>:<EmptyState text="Carregue a malha do IBGE e consulte os dados oficiais."/>}
                   <div className="map-legend"><span><i className="legend-low"/> Menor</span><span><i className="legend-mid"/> Intermediário</span><span><i className="legend-high"/> Maior</span><span><i className="legend-none"/> Sem dado</span></div>
                 </section>
                 <section className="panel map-details live-map-details"><h2>{mapSelected?.name || 'Detalhes do território'}</h2>
