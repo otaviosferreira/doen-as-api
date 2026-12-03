@@ -231,3 +231,14 @@ h1,h2,h3{font-family:Manrope,sans-serif;letter-spacing:-.6px;color:#172b45}
 .municipality-shape{stroke:#ffffff;stroke-width:1.15;cursor:pointer}
 .municipality-shape:hover{stroke:#164b68;stroke-width:1.8;filter:brightness(.96)}
 .municipality-shape.selected{stroke:#082f49;stroke-width:2.8;filter:drop-shadow(0 0 1px #fff)}
+
+
+/* Mapa municipal em destaque: largura total, centralizado e ampliado */
+.live-map-layout{grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+.live-map-panel{width:100%;min-width:0}
+.municipality-map-wrap{width:100%;min-height:680px;padding:18px;display:flex;align-items:center;justify-content:center;overflow:auto}
+.municipality-map-block{width:100%;max-width:1180px;margin:0 auto;align-items:stretch}
+.municipality-map{width:100%;height:auto;max-height:none;display:block;margin:0 auto}
+.live-map-details{width:100%}
+@media(max-width:900px){.municipality-map-wrap{min-height:480px;padding:10px}}
+@media(max-width:560px){.municipality-map-wrap{min-height:350px;padding:5px}}
