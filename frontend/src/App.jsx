@@ -124,6 +124,8 @@ function App() {
 
   async function handleMunicipalitySelect(place) {
     const supportsMunicipalFilter=['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease);
+    setMapNotice('');
+    setMapRows([]);
     setMapSelected({...place,value:null,records:[],fields:[],error:null});
     if (!supportsMunicipalFilter) {
       setMapSelected({...place,value:null,records:[],fields:[],error:'Este conjunto da API não documenta filtro por município. Selecione Dengue, Zika, Chikungunya, Hanseníase, Leptospirose ou Doença de Chagas para consultar por código municipal.'});
