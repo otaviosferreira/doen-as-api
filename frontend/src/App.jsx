@@ -63,6 +63,12 @@ function App() {
   const [queryMessage, setQueryMessage] = useState('');
   const [search, setSearch] = useState('');
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [mapUF, setMapUF] = useState('29');
+  const [mapGeo, setMapGeo] = useState(null);
+  const [mapRows, setMapRows] = useState([]);
+  const [mapLoading, setMapLoading] = useState(false);
+  const [mapError, setMapError] = useState('');
+  const [mapSelected, setMapSelected] = useState(null);
 
   const currentDisease = diseases.find(item => item.slug === selectedDisease);
   const locationParam = allowedLocationFilter(selectedDisease);
@@ -109,6 +115,26 @@ function App() {
   useEffect(() => {
     if (page === 'historico') loadHistory();
   }, [page]);
+
+  useEffect(() => { if (page === 'mapas' && !mapGeo && !mapLoading) loadEpidemiologicalMap(); }, [page]);
+
+
+  async function loadEpidemiologicalMap() {
+    setMapLoading(true); setMapError(''); setMapGeo(null); setMapRows([]); setMapSelected(null);
+    try {
+      const [geometry,response]=await Promise.all([
+        axios.get('https://servicodados.ibge.gov.br/api/v3/malhas/estados/'+mapUF+'/municipios',{params:{formato:'application/vnd.geo+json',resolucao:2},timeout:45000}),
+        api.get('/doencas/'+selectedDisease+'/dados',{params:{nu_ano:year,limit:1000},timeout:90000})
+      ]);
+      if(!geometry.data?.features?.length) throw new Error('O IBGE não retornou a malha municipal deste estado.');
+      setMapGeo(geometry.data);
+      const grouped=aggregateMunicipalRows(response.data?.data);
+      setMapRows(grouped.filter(row=>row.code.startsWith(mapUF)));
+      if(!grouped.length) setMapError('A malha oficial foi carregada, mas a resposta da API de saúde não trouxe código municipal e campo numérico compatíveis. Nenhum valor foi inventado.');
+    } catch(error) {
+      setMapError(error.response?.data?.error?.message || error.message || 'Não foi possível carregar as fontes oficiais. Tente novamente.');
+    } finally { setMapLoading(false); }
+  }
 
   async function runQuery(event) {
     event.preventDefault();
@@ -302,14 +328,27 @@ function App() {
           )}
 
 
+
           {page === 'mapas' && (
             <>
-              <section className="page-heading"><div><div className="eyebrow">TERRITÓRIO & INCERTEZA</div><h1>Mapas demonstrativos</h1><p>Base cartográfica para orientação; marcadores não representam geometrias oficiais nem valores epidemiológicos.</p></div></section>
-              <div className="map-layout"><section className="panel">
-                <div className="map-filters"><label>Selecionar região<select className="form-select"><option>Brasil</option><option>Nordeste</option><option>Bahia</option></select></label><label>Medida<select className="form-select"><option>Quantidade absoluta</option><option>Taxa por 100 mil habitantes</option></select></label><label>Doença<select className="form-select" value={selectedDisease} onChange={e=>setSelectedDisease(e.target.value)}>{(diseases.length?diseases:[{slug:'dengue',name:'Dengue'}]).map(d=><option key={d.slug} value={d.slug}>{d.name}</option>)}</select></label><label>Período<select className="form-select" value={year} onChange={e=>setYear(e.target.value)}><option value="2024">2024</option><option value="2023">2023</option><option value="2022">2022</option></select></label></div>
-                <div className="map-frame"><iframe title="Mapa de referência do Brasil — OpenStreetMap" src="https://www.openstreetmap.org/export/embed.html?bbox=-74.5%2C-34.5%2C-34.5%2C5.5&layer=mapnik" loading="lazy"/><span className="map-attribution">© OpenStreetMap contributors</span></div><div className="map-warning">Malha territorial não carregada nesta demonstração. A base do mapa não é uma malha epidemiológica. Nenhuma cor de risco é atribuída.</div>
-              </section><section className="panel map-details"><h2>Brasil · seleção demonstrativa</h2><div className="meta-tags"><span>Fonte: API oficial quando consultada</span><span>Período: {year}</span><span>Granularidade: UF / país</span></div><p><b>Doença:</b> {(diseases.find(d=>d.slug===selectedDisease)||{}).name||'Dengue'}. <b>Período:</b> {year}. Nenhuma consulta territorial está ativa nesta tela.</p><hr/><h3>Bahia & Salvador</h3><p>Camada municipal depende de geometrias oficiais e códigos IBGE válidos. O painel municipal só deve ser exibido quando houver dados territoriais associados.</p><h3>Qualidade da geocodificação</h3><div className="warning-tags"><span>Associados: não apurado</span><span>Não associados: não apurado</span></div><small>Motivo: nenhuma geometria oficial foi carregada. A associação deve ocorrer pelo código IBGE, nunca apenas pelo nome.</small></section></div>
-              <section className="panel"><h2>Alternativa tabular por UF / município</h2><p className="muted-note">Exemplos abaixo são ilustrativos, não representam casos reais nem estatísticas oficiais.</p><div className="table-responsive"><table className="table data-table"><thead><tr><th>Território</th><th>Código IBGE</th><th>Granularidade</th><th>Quantidade</th><th>Incidência</th></tr></thead><tbody><tr><td>Bahia (UF)</td><td>29</td><td>UF</td><td>—</td><td>Não calculável</td></tr><tr><td>Salvador (município)</td><td>2927408</td><td>Município</td><td>—</td><td>Sem população compatível</td></tr><tr><td>São Paulo (UF)</td><td>35</td><td>UF</td><td>—</td><td>Não calculável</td></tr><tr><td>Minas Gerais (UF)</td><td>31</td><td>UF</td><td>—</td><td>Não calculável</td></tr></tbody></table></div></section>
+              <section className="page-heading"><div><div className="eyebrow">VIGILÂNCIA TERRITORIAL</div><h1>Mapa epidemiológico</h1><p>Malhas oficiais do IBGE e registros consultados na API do Ministério da Saúde.</p></div></section>
+              <section className="panel live-map-controls"><div className="map-filters">
+                <label>Estado<select className="form-select" value={mapUF} onChange={e=>{setMapUF(e.target.value);setMapSelected(null);}}>{BRAZIL_STATES.map(uf=><option key={uf.id} value={uf.id}>{uf.name} ({uf.abbr})</option>)}</select></label>
+                <label>Doença<select className="form-select" value={selectedDisease} onChange={e=>{setSelectedDisease(e.target.value);setMapSelected(null);}}>{diseases.map(d=><option key={d.slug} value={d.slug}>{d.name}</option>)}</select></label>
+                <label>Ano de referência<input className="form-control" inputMode="numeric" maxLength="4" value={year} onChange={e=>setYear(e.target.value)}/></label>
+                <div className="map-action-wrap"><button className="btn btn-primary-custom" onClick={loadEpidemiologicalMap} disabled={mapLoading}>{mapLoading?'Carregando…':'Atualizar mapa'}</button></div>
+              </div><div className="map-source-line"><span>Malha territorial: IBGE</span><span>Dados epidemiológicos: Ministério da Saúde</span></div></section>
+              <div className="live-map-layout">
+                <section className="panel live-map-panel"><div className="panel-heading"><div><h2>{BRAZIL_STATES.find(x=>x.id===mapUF)?.name || 'Brasil'} · municípios</h2><p>Selecione um município para consultar o valor encontrado.</p></div><span className="panel-tag">MALHA OFICIAL</span></div>
+                  {mapLoading?<Loading/>:mapError?<div className="alert alert-warning">{mapError}</div>:mapGeo?<MunicipalityChoropleth geo={mapGeo} rows={mapRows} selected={mapSelected} onSelect={setMapSelected}/>:<EmptyState text="Carregue a malha do IBGE e consulte os dados oficiais."/>}
+                  <div className="map-legend"><span><i className="legend-low"/> Menor</span><span><i className="legend-mid"/> Intermediário</span><span><i className="legend-high"/> Maior</span><span><i className="legend-none"/> Sem dado</span></div>
+                </section>
+                <section className="panel map-details live-map-details"><h2>{mapSelected?.name || 'Detalhes do território'}</h2>
+                  {mapSelected?<><div className="meta-tags"><span>IBGE: {mapSelected.code}</span><span>{mapSelected.value===null?'Sem dado':formatNumber(mapSelected.value)}</span></div><p>{mapSelected.value===null?'A consulta não retornou valor associado a este município.':'Valor encontrado nos registros oficiais retornados.'}</p></>:<p>Clique em um município no mapa para ver o código IBGE e o valor encontrado.</p>}
+                  <hr/><h3>Resumo da consulta</h3><div className="map-kpi"><span>Municípios na malha</span><strong>{mapGeo?.features?.length?formatNumber(mapGeo.features.length):'—'}</strong></div><div className="map-kpi"><span>Municípios com dados</span><strong>{mapRows.length?formatNumber(mapRows.length):'—'}</strong></div><small>Áreas sem correspondência permanecem sem valor. A escala não representa risco ou incidência populacional.</small>
+                </section>
+              </div>
+              <div className="source-footnote">Geometrias: <a href="https://servicodados.ibge.gov.br/api/docs/malhas" target="_blank" rel="noreferrer">API de Malhas do IBGE ↗</a> · Dados: <a href="https://apidadosabertos.saude.gov.br/" target="_blank" rel="noreferrer">Ministério da Saúde ↗</a></div>
             </>
           )}
           {page === 'indicadores' && (
@@ -343,6 +382,34 @@ function App() {
   );
 }
 
+
+
+const BRAZIL_STATES = [
+{id:'12',abbr:'AC',name:'Acre'},{id:'27',abbr:'AL',name:'Alagoas'},{id:'16',abbr:'AP',name:'Amapá'},{id:'13',abbr:'AM',name:'Amazonas'},{id:'29',abbr:'BA',name:'Bahia'},{id:'23',abbr:'CE',name:'Ceará'},{id:'53',abbr:'DF',name:'Distrito Federal'},{id:'32',abbr:'ES',name:'Espírito Santo'},{id:'52',abbr:'GO',name:'Goiás'},{id:'21',abbr:'MA',name:'Maranhão'},{id:'51',abbr:'MT',name:'Mato Grosso'},{id:'50',abbr:'MS',name:'Mato Grosso do Sul'},{id:'31',abbr:'MG',name:'Minas Gerais'},{id:'15',abbr:'PA',name:'Pará'},{id:'25',abbr:'PB',name:'Paraíba'},{id:'41',abbr:'PR',name:'Paraná'},{id:'26',abbr:'PE',name:'Pernambuco'},{id:'22',abbr:'PI',name:'Piauí'},{id:'33',abbr:'RJ',name:'Rio de Janeiro'},{id:'24',abbr:'RN',name:'Rio Grande do Norte'},{id:'43',abbr:'RS',name:'Rio Grande do Sul'},{id:'11',abbr:'RO',name:'Rondônia'},{id:'14',abbr:'RR',name:'Roraima'},{id:'42',abbr:'SC',name:'Santa Catarina'},{id:'35',abbr:'SP',name:'São Paulo'},{id:'28',abbr:'SE',name:'Sergipe'},{id:'17',abbr:'TO',name:'Tocantins'}
+];
+function aggregateMunicipalRows(data) {
+  const rows=extractRows(data); if(!rows.length)return [];
+  const keys=Object.keys(rows[0]);
+  const codeKey=keys.find(k=>/^(id_municip|cod_mun|codigo_ibge|codarea|cd_mun|co_municip)$/i.test(k))||keys.find(k=>/municip/i.test(k)&&/id|cod/i.test(k));
+  const valueKey=keys.find(k=>/casos|notific|quantidade|total|qt_/i.test(k)&&rows.some(r=>r[k]!==null&&r[k]!==''&&Number.isFinite(Number(r[k]))));
+  if(!codeKey||!valueKey)return [];
+  const grouped=new Map();
+  rows.forEach(row=>{const code=String(row[codeKey]??'').replace(/\D/g,'').padStart(7,'0');const value=Number(row[valueKey]);if(!/^\d{7}$/.test(code)||!Number.isFinite(value))return;const item=grouped.get(code)||{code,value:0,records:0};item.value+=value;item.records++;grouped.set(code,item);});
+  return [...grouped.values()];
+}
+function MunicipalityChoropleth({geo,rows,selected,onSelect}) {
+  const features=geo.features||[];const values=new Map(rows.map(r=>[r.code,r.value]));const points=[];
+  function walk(c){if(typeof c[0]==='number'){points.push(c);return;}c.forEach(walk);}
+  features.forEach(f=>walk(f.geometry.coordinates));
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const w=850,h=620,pad=12,scale=Math.min((w-pad*2)/(maxX-minX),(h-pad*2)/(maxY-minY));
+  const project=p=>[pad+(p[0]-minX)*scale,h-pad-(p[1]-minY)*scale];
+  const numbers=rows.map(r=>r.value).sort((a,b)=>a-b),low=numbers[0],high=numbers[numbers.length-1];
+  const getCode=f=>{const p=f.properties||{};const v=p.codarea??p.CD_MUN??p.id??p.codigo??p.geocodigo;return v===undefined?null:String(v).padStart(7,'0');};
+  const pathFor=g=>{const polygons=g.type==='Polygon'?[g.coordinates]:g.coordinates;return polygons.map(poly=>poly.map(ring=>ring.map((p,i)=>{const xy=project(p);return (i?'L':'M')+xy[0].toFixed(1)+','+xy[1].toFixed(1);}).join(' ')+' Z').join(' ')).join(' ');};
+  const color=v=>v===undefined?'#e8edf1':high===low?'#159b91':(v-low)/(high-low)<.33?'#c5e9e3':(v-low)/(high-low)<.66?'#55b9aa':'#087e78';
+  return <div className="municipality-map-wrap"><svg className="municipality-map" viewBox={'0 0 '+w+' '+h} role="img" aria-label="Mapa municipal oficial">{features.map((f,i)=>{const code=getCode(f),value=values.get(code),name=f.properties?.nome||f.properties?.NM_MUN||f.properties?.name||('Município '+(code||i+1));return <path key={code||i} d={pathFor(f.geometry)} fill={color(value)} className={selected?.code===code?'municipality-shape selected':'municipality-shape'} stroke="#fff" strokeWidth=".65" vectorEffect="non-scaling-stroke" onClick={()=>onSelect({code,name,value:value??null})}><title>{name+' · IBGE '+(code||'não identificado')+' · '+(value===undefined?'Sem dado':formatNumber(value))}</title></path>;})}</svg></div>;
+}
 
 function exportRowsCsv(rows, filename) {
   if (!rows?.length) return;
