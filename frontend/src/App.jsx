@@ -173,8 +173,8 @@ function App() {
     setMapLoading(true); setMapError(''); setMapNotice(''); setMapGeo(null); setMapRows([]); setMapSelected(null);
     try {
       const [geometry,municipalities]=await Promise.all([
-        axios.get('https://servicodados.ibge.gov.br/api/v3/malhas/estados/'+mapUF,{params:{formato:'application/vnd.geo+json',intrarregiao:'municipio',qualidade:'minima'},timeout:45000}),
-        axios.get('https://servicodados.ibge.gov.br/api/v1/localidades/estados/'+mapUF+'/municipios',{timeout:45000})
+        axios.get('https://servicodados.ibge.gov.br/api/v3/malhas/estados/'+stateId,{params:{formato:'application/vnd.geo+json',intrarregiao:'municipio',qualidade:'minima'},timeout:45000}),
+        axios.get('https://servicodados.ibge.gov.br/api/v1/localidades/estados/'+stateId+'/municipios',{timeout:45000})
       ]);
       if(!geometry.data?.features?.length) throw new Error('O IBGE não retornou a malha municipal deste estado.');
       const namesByCode=new Map((municipalities.data||[]).map(item=>[String(item.id),item.nome]));
