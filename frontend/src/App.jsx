@@ -70,6 +70,7 @@ function App() {
   const [mapError, setMapError] = useState('');
   const [mapNotice, setMapNotice] = useState('');
   const [mapSelected, setMapSelected] = useState(null);
+  const [mapDetailLoading, setMapDetailLoading] = useState(false);
 
   const currentDisease = diseases.find(item => item.slug === selectedDisease);
   const locationParam = allowedLocationFilter(selectedDisease);
@@ -119,6 +120,20 @@ function App() {
 
   useEffect(() => { if (page === 'mapas' && !mapGeo && !mapLoading) loadEpidemiologicalMap(); }, [page]);
 
+
+
+  async function handleMunicipalitySelect(place) {
+    setMapSelected({...place, records:[], fields:[]});
+    if (!place.code || !['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease)) return;
+    setMapDetailLoading(true);
+    try {
+      const response=await api.get('/doencas/'+selectedDisease+'/dados',{params:{id_municip:place.code,nu_ano:year,limit:100}});
+      const records=extractRows(response.data?.data);
+      setMapSelected({...place,records,fields:records[0]?Object.keys(records[0]).slice(0,10):[]});
+    } catch(error) {
+      setMapSelected({...place,error:error.response?.data?.error?.message||'Não foi possível consultar este município.'});
+    } finally {setMapDetailLoading(false);}
+  }
 
   async function loadEpidemiologicalMap() {
     setMapLoading(true); setMapError(''); setMapNotice(''); setMapGeo(null); setMapRows([]); setMapSelected(null);
@@ -341,11 +356,11 @@ function App() {
               </div><div className="map-source-line"><span>Malha territorial: IBGE</span><span>Dados epidemiológicos: Ministério da Saúde</span></div></section>
               <div className="live-map-layout">
                 <section className="panel live-map-panel"><div className="panel-heading"><div><h2>{BRAZIL_STATES.find(x=>x.id===mapUF)?.name || 'Brasil'} · municípios</h2><p>Selecione um município para consultar o valor encontrado.</p></div><span className="panel-tag">MALHA OFICIAL</span></div>
-                  {mapLoading?<Loading/>:mapError?<div className="alert alert-warning">{mapError}</div>:mapGeo?<><MunicipalityChoropleth geo={mapGeo} rows={mapRows} selected={mapSelected} onSelect={setMapSelected}/>{mapNotice&&<div className="alert alert-warning mt-3">{mapNotice}</div>}</>:<EmptyState text="Carregue a malha do IBGE e consulte os dados oficiais."/>}
+                  {mapLoading?<Loading/>:mapError?<div className="alert alert-warning">{mapError}</div>:mapGeo?<><MunicipalityChoropleth geo={mapGeo} rows={mapRows} selected={mapSelected} onSelect={handleMunicipalitySelect}/>{mapNotice&&<div className="alert alert-warning mt-3">{mapNotice}</div>}</>:<EmptyState text="Carregue a malha do IBGE e consulte os dados oficiais."/>}
                   <div className="map-legend"><span><i className="legend-low"/> Menor</span><span><i className="legend-mid"/> Intermediário</span><span><i className="legend-high"/> Maior</span><span><i className="legend-none"/> Sem dado</span></div>
                 </section>
                 <section className="panel map-details live-map-details"><h2>{mapSelected?.name || 'Detalhes do território'}</h2>
-                  {mapSelected?<><div className="meta-tags"><span>IBGE: {mapSelected.code}</span><span>{mapSelected.value===null?'Sem dado':formatNumber(mapSelected.value)}</span></div><p>{mapSelected.value===null?'A consulta não retornou valor associado a este município.':'Valor encontrado nos registros oficiais retornados.'}</p></>:<p>Clique em um município no mapa para ver o código IBGE e o valor encontrado.</p>}
+                  {mapSelected?<><div className="meta-tags"><span>IBGE: {mapSelected.code}</span><span>{mapSelected.value===null?'Valor agregado não disponível':formatNumber(mapSelected.value)}</span></div>{mapDetailLoading?<Loading/>:mapSelected.error?<div className="alert alert-warning">{mapSelected.error}</div>:<><p><strong>{mapSelected.records?.length??0}</strong> registro(s) retornado(s) pela consulta específica deste município.</p>{mapSelected.fields?.length>0&&<div className="municipality-fields">{mapSelected.fields.map(field=><span key={field}>{field}</span>)}</div>}{mapSelected.records?.slice(0,5).map((record,index)=><div className="municipality-record" key={index}>{Object.entries(record).slice(0,5).map(([key,value])=><div key={key}><small>{key}</small><strong>{displayValue(value)}</strong></div>)}</div>)}</>}</>:<p>Clique em um município para consultar seu código IBGE diretamente na API do Ministério da Saúde.</p>}
                   <hr/><h3>Resumo da consulta</h3><div className="map-kpi"><span>Municípios na malha</span><strong>{mapGeo?.features?.length?formatNumber(mapGeo.features.length):'—'}</strong></div><div className="map-kpi"><span>Municípios com dados</span><strong>{mapRows.length?formatNumber(mapRows.length):'—'}</strong></div><small>Áreas sem correspondência permanecem sem valor. A escala não representa risco ou incidência populacional.</small>
                 </section>
               </div>
