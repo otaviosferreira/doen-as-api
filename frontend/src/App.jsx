@@ -13,6 +13,9 @@ const NAV = [
   { id: 'doencas', label: 'Doenças', icon: '⌕' },
   { id: 'consultas', label: 'Consultar dados', icon: '↗' },
   { id: 'historico', label: 'Histórico', icon: '◷' },
+  { id: 'indicadores', label: 'Indicadores', icon: '▥' },
+  { id: 'mapas', label: 'Mapas', icon: '⌖' },
+  { id: 'plano', label: 'Plano do projeto', icon: '☷' },
   { id: 'sobre', label: 'Sobre o projeto', icon: 'ⓘ' }
 ];
 
@@ -299,6 +302,42 @@ function App() {
             </>
           )}
 
+
+          {page === 'plano' && (
+            <>
+              <section className="page-heading"><div><div className="eyebrow">PLANEJAMENTO DE EQUIPE</div><h1>Plano do projeto</h1><p>Requisitos, execução em 20 etapas, cronograma de 15 dias e critérios de avaliação.</p></div></section>
+              <div className="plan-grid">
+                <section className="panel"><h2>Requisitos funcionais · RF01–RF20</h2><ol className="requirements-list">{['Selecionar fonte','Exibir proveniência','Filtrar doença','Filtrar período','Filtrar território','Consultar API própria','Mostrar carregamento','Tratar acesso negado','Tratar falha de rede','Validar schema','Normalizar campos presentes','Exibir indicadores','Comparar recortes','Exibir mapa','Associar código IBGE','Mostrar qualidade territorial','Calcular taxa com denominador','Exportar agregado','Consultar documentação','Registrar auditoria'].map((v,i)=><li key={i}><b>RF{String(i+1).padStart(2,'0')}</b> {v}</li>)}</ol></section>
+                <section className="panel"><h2>Requisitos não funcionais · RNF01–RNF15</h2><ol className="requirements-list">{['Proteger credenciais','Minimizar dados pessoais','Garantir acessibilidade','Manter rastreabilidade','Controlar tempo de resposta','Tratar timeout','Respeitar limites de requisição','Paginar respostas','Cache com validade','Testes automatizados','Interface responsiva','Logs sem segredos','Separar ambientes','Documentar limitações','Versionar transformações'].map((v,i)=><li key={i}><b>RNF{String(i+1).padStart(2,'0')}</b> {v}</li>)}</ol></section>
+              </div>
+              <section className="panel"><h2>Execução em 20 etapas</h2><div className="execution-grid">{['Mapear fontes oficiais','Definir arquitetura','Criar repositório','Modelar banco de dados','Configurar Supabase','Implementar API Express','Criar catálogo de doenças','Validar filtros','Implementar persistência','Configurar CORS e segurança','Criar interface React','Implementar consultas','Construir indicadores','Adicionar exportação CSV','Criar mapas territoriais','Adicionar metodologia','Testar integração','Publicar backend','Publicar frontend','Validar entrega e documentação'].map((v,i)=><div className="execution-item" key={i}><span>{String(i+1).padStart(2,'0')}</span>{v}</div>)}</div></section>
+              <section className="panel"><h2>Cronograma de 15 dias</h2><div className="timeline-grid">{['Planejamento e requisitos','Fontes e arquitetura','Banco e backend','Integração e validação','Frontend e navegação','Indicadores e gráficos','Território e mapas','Exportação e auditoria','Testes funcionais','Testes não funcionais','Correções','Documentação','Deploy e configuração','Validação final','Entrega e apresentação'].map((v,i)=><div className="timeline-item" key={i}><b>Dia {i+1}</b><span>{v}</span></div>)}</div></section>
+            </>
+          )}
+          {page === 'mapas' && (
+            <>
+              <section className="page-heading"><div><div className="eyebrow">TERRITÓRIO & INCERTEZA</div><h1>Mapas demonstrativos</h1><p>Base cartográfica para orientação; marcadores não representam geometrias oficiais nem valores epidemiológicos.</p></div></section>
+              <div className="map-layout"><section className="panel">
+                <div className="map-filters"><label>Selecionar região<select className="form-select"><option>Brasil</option><option>Nordeste</option><option>Bahia</option></select></label><label>Medida<select className="form-select"><option>Quantidade absoluta</option><option>Taxa por 100 mil habitantes</option></select></label><label>Doença<select className="form-select" value={selectedDisease} onChange={e=>setSelectedDisease(e.target.value)}>{(diseases.length?diseases:[{slug:'dengue',name:'Dengue'}]).map(d=><option key={d.slug} value={d.slug}>{d.name}</option>)}</select></label><label>Período<select className="form-select" value={year} onChange={e=>setYear(e.target.value)}><option value="2024">2024</option><option value="2023">2023</option><option value="2022">2022</option></select></label></div>
+                <div className="map-frame"><iframe title="Mapa de referência do Brasil — OpenStreetMap" src="https://www.openstreetmap.org/export/embed.html?bbox=-74.5%2C-34.5%2C-34.5%2C5.5&layer=mapnik" loading="lazy"/><span className="map-attribution">© OpenStreetMap contributors</span></div><div className="map-warning">Malha territorial não carregada nesta demonstração. A base do mapa não é uma malha epidemiológica. Nenhuma cor de risco é atribuída.</div>
+              </section><section className="panel map-details"><h2>Brasil · seleção demonstrativa</h2><div className="meta-tags"><span>Fonte: API oficial quando consultada</span><span>Período: {year}</span><span>Granularidade: UF / país</span></div><p><b>Doença:</b> {(diseases.find(d=>d.slug===selectedDisease)||{}).name||'Dengue'}. <b>Período:</b> {year}. Nenhuma consulta territorial está ativa nesta tela.</p><hr/><h3>Bahia & Salvador</h3><p>Camada municipal depende de geometrias oficiais e códigos IBGE válidos. O painel municipal só deve ser exibido quando houver dados territoriais associados.</p><h3>Qualidade da geocodificação</h3><div className="warning-tags"><span>Associados: não apurado</span><span>Não associados: não apurado</span></div><small>Motivo: nenhuma geometria oficial foi carregada. A associação deve ocorrer pelo código IBGE, nunca apenas pelo nome.</small></section></div>
+              <section className="panel"><h2>Alternativa tabular por UF / município</h2><p className="muted-note">Exemplos abaixo são ilustrativos, não representam casos reais nem estatísticas oficiais.</p><div className="table-responsive"><table className="table data-table"><thead><tr><th>Território</th><th>Código IBGE</th><th>Granularidade</th><th>Quantidade</th><th>Incidência</th></tr></thead><tbody><tr><td>Bahia (UF)</td><td>29</td><td>UF</td><td>—</td><td>Não calculável</td></tr><tr><td>Salvador (município)</td><td>2927408</td><td>Município</td><td>—</td><td>Sem população compatível</td></tr><tr><td>São Paulo (UF)</td><td>35</td><td>UF</td><td>—</td><td>Não calculável</td></tr><tr><td>Minas Gerais (UF)</td><td>31</td><td>UF</td><td>—</td><td>Não calculável</td></tr></tbody></table></div></section>
+            </>
+          )}
+          {page === 'indicadores' && (
+            <>
+              <section className="page-heading"><div><div className="eyebrow">LEITURA CRÍTICA</div><h1>Dashboard de indicadores</h1><p>Indicadores derivados somente de consultas reais; seletores não simulam conexão com uma fonte.</p></div></section>
+              <div className="demo-warning">ATENÇÃO · SEM CONSULTA REAL, OS INDICADORES PERMANECEM INDISPONÍVEIS. NÃO REPRESENTAM A SITUAÇÃO EPIDEMIOLÓGICA DO BRASIL.</div>
+              <section className="panel indicator-controls"><div className="indicator-filter-grid"><label>Origem visualizada<select className="form-select" value={result?'consulta':'nenhuma'} onChange={e=>{if(e.target.value==='nenhuma')setResult(null);}}><option value="nenhuma">Nenhuma consulta selecionada</option><option value="consulta" disabled={!result}>Consulta oficial realizada</option></select></label><label>Doença<select className="form-select" value={selectedDisease} onChange={e=>setSelectedDisease(e.target.value)}>{(diseases.length?diseases:[{slug:'dengue',name:'Dengue'}]).map(d=><option key={d.slug} value={d.slug}>{d.name}</option>)}</select></label><label>Período<select className="form-select" value={year} onChange={e=>setYear(e.target.value)}><option value="2024">2024</option><option value="2023">2023</option><option value="2022">2022</option></select></label></div>
+                <div className="map-warning">{result?'Consulta oficial carregada. Os números abaixo usam apenas os registros retornados.':'Nenhuma consulta oficial selecionada. Realize uma consulta na área “Consultar dados” para habilitar indicadores.'}</div>
+                <div className="export-actions"><button className="btn btn-primary-custom" disabled={!result||!rows.length} onClick={()=>exportRowsCsv(rows,'saude-dados-'+selectedDisease+'-'+year+'.csv')}>⇩ Exportar CSV agregado</button><button className="btn btn-outline-secondary" disabled={!result||!rows.length} onClick={()=>copyRowsCsv(rows)}>▢ Copiar CSV</button></div><small className="muted-note">A exportação inclui somente os registros retornados pela API e não cria estimativas.</small>
+              </section>
+              <div className="indicator-cards"><StatCard label="Registros retornados" value={result?formatNumber(rows.length):'—'} detail={result?'Fonte oficial consultada':'Sem consulta'} icon="▤"/><StatCard label="Territórios identificáveis" value="—" detail="Aguardando campo territorial" icon="⌖"/><StatCard label="Fontes oficiais conectadas" value={result?'1':'0'} detail={result?'Consulta validada':'Nenhuma nesta sessão'} icon="⌁"/><StatCard label="Taxa calculável" value="Não" detail="Sem denominador populacional" icon="%"/></div>
+              <div className="dashboard-grid"><section className="panel"><h2>Distribuição no recorte consultado</h2>{numericChart.length?<div className="chart-wrap"><ResponsiveContainer width="100%" height={250}><BarChart data={numericChart}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="periodo"/><YAxis/><Tooltip/><Bar dataKey="total" fill="#12a69c" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div>:<EmptyState text="Não há campos numéricos suficientes para construir uma distribuição confiável."/>}</section><section className="panel"><h2>Disponibilidade de campos</h2><p>{rows.length?'Campos presentes na resposta: '+resultKeys.join(', ')+'.':'Sexo, faixa etária, bairro, classificação de caso e população: não disponíveis sem consulta.'}</p><div className="map-warning">Notificações não são necessariamente casos confirmados. Incidência requer população compatível e fonte identificada. Disponibilidade de leitos não equivale à ocupação.</div></section></div>
+              <section className="panel calculator-panel"><h2>Indicadores & calculadora metodológica</h2><p className="muted-note">Insira valores hipotéticos para estudar a fórmula. Nenhum valor é carregado automaticamente como população oficial.</p><RateCalculator/></section>
+            </>
+          )}
+
           {page === 'sobre' && (
             <>
               <section className="page-heading"><div><div className="eyebrow">SOBRE A PLATAFORMA</div><h1>Saúde em Dados Brasil</h1><p>Uma ferramenta acadêmica para explorar informações epidemiológicas públicas.</p></div></section>
@@ -314,6 +353,25 @@ function App() {
       </main>
     </div>
   );
+}
+
+
+function exportRowsCsv(rows, filename) {
+  if (!rows?.length) return;
+  const headers=[...new Set(rows.flatMap(row=>Object.keys(row)))];
+  const csv=[headers.join(';'),...rows.map(row=>headers.map(key=>{const value=row[key]??'';return '"'+String(typeof value==='object'?JSON.stringify(value):value).replace(/"/g,'""')+'"';}).join(';'))].join('\r\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=filename;link.click();URL.revokeObjectURL(url);
+}
+function copyRowsCsv(rows) {
+  const headers=[...new Set(rows.flatMap(row=>Object.keys(row)))];
+  const csv=[headers.join(';'),...rows.map(row=>headers.map(key=>JSON.stringify(row[key]??'')).join(';'))].join('\n');
+  navigator.clipboard?.writeText(csv);
+}
+function RateCalculator() {
+  const [cases,setCases]=useState('');const [population,setPopulation]=useState('');const [base,setBase]=useState('100000');const [rate,setRate]=useState(null);
+  function calculate(){const n=Number(cases),p=Number(population);setRate(cases!==''&&population!==''&&Number.isFinite(n)&&Number.isFinite(p)&&n>=0&&p>0?n/p*Number(base):null);}
+  return <><div className="rate-grid"><label>Notificações hipotéticas<input className="form-control" type="number" min="0" value={cases} onChange={e=>setCases(e.target.value)} placeholder="Ex.: 120"/></label><label>População compatível hipotética<input className="form-control" type="number" min="1" value={population} onChange={e=>setPopulation(e.target.value)} placeholder="Ex.: 100000"/></label><label>Base da taxa<select className="form-select" value={base} onChange={e=>setBase(e.target.value)}><option value="1000">Por mil habitantes</option><option value="10000">Por 10 mil habitantes</option><option value="100000">Por 100 mil habitantes</option></select></label></div><button className="btn btn-outline-primary mt-3" onClick={calculate}>Calcular exemplo</button><p className="formula-note">Fórmula: notificações ÷ população compatível × base. {rate===null?'Sem denominador, não há taxa.':'Resultado hipotético: '+rate.toLocaleString('pt-BR',{maximumFractionDigits:2})+' por '+Number(base).toLocaleString('pt-BR')+' habitantes.'}</p></>;
 }
 
 function StatCard({label,value,detail,icon}) {
