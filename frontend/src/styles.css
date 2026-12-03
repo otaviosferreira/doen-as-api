@@ -221,3 +221,13 @@ h1,h2,h3{font-family:Manrope,sans-serif;letter-spacing:-.6px;color:#172b45}
 .municipality-record div{min-width:0;display:flex;flex-direction:column;gap:3px}
 .municipality-record small{font-size:8px;color:#8395a3;overflow-wrap:anywhere}
 .municipality-record strong{font-size:10px;color:#334c61;overflow-wrap:anywhere}
+
+
+/* Legibilidade e seleção de municípios no mapa */
+.municipality-map-block{display:flex;flex-direction:column;gap:10px;min-width:0}
+.municipality-picker-label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:700;color:#344e63}
+.municipality-picker-label .form-select{max-width:100%;min-height:38px;font-size:12px}
+.municipality-map-wrap{background:#f4f8fb;border-color:#cbd9e3;min-height:380px}
+.municipality-shape{stroke:#ffffff;stroke-width:1.15;cursor:pointer}
+.municipality-shape:hover{stroke:#164b68;stroke-width:1.8;filter:brightness(.96)}
+.municipality-shape.selected{stroke:#082f49;stroke-width:2.8;filter:drop-shadow(0 0 1px #fff)}
