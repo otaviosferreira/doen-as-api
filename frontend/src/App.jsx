@@ -436,8 +436,11 @@ function MunicipalityChoropleth({geo,rows,selected,onSelect}) {
   function walk(c){if(typeof c[0]==='number'){points.push(c);return;}c.forEach(walk);}
   features.forEach(f=>walk(f.geometry.coordinates));
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
-  const w=850,h=620,pad=12,scale=Math.min((w-pad*2)/(maxX-minX),(h-pad*2)/(maxY-minY));
-  const project=p=>[pad+(p[0]-minX)*scale,h-pad-(p[1]-minY)*scale];
+  // ViewBox maior e projeção centralizada para ocupar melhor a área disponível.
+  const w=1100,h=820,pad=24,scale=Math.min((w-pad*2)/(maxX-minX),(h-pad*2)/(maxY-minY));
+  const drawnW=(maxX-minX)*scale,drawnH=(maxY-minY)*scale;
+  const offsetX=(w-drawnW)/2,offsetY=(h-drawnH)/2;
+  const project=p=>[offsetX+(p[0]-minX)*scale,h-offsetY-(p[1]-minY)*scale];
   const numbers=rows.map(r=>r.value).sort((a,b)=>a-b),low=numbers[0],high=numbers[numbers.length-1];
   const getCode=f=>{const p=f.properties||{};const v=p.codarea??p.CD_MUN??p.id??p.codigo??p.geocodigo;return v===undefined?null:String(v).padStart(7,'0');};
   const pathFor=g=>{const polygons=g.type==='Polygon'?[g.coordinates]:g.coordinates;return polygons.map(poly=>poly.map(ring=>ring.map((p,i)=>{const xy=project(p);return (i?'L':'M')+xy[0].toFixed(1)+','+xy[1].toFixed(1);}).join(' ')+' Z').join(' ')).join(' ');};
