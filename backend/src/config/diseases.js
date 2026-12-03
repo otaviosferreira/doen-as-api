@@ -69,7 +69,10 @@ export const diseases = {
 
 export function validateDiseaseFilters(disease, query) {
   const filters = {};
-  const unknown = Object.keys(query).filter((key) => !disease.allowedParams.includes(key));
+  // Remove parâmetros de rastreamento adicionados por navegadores e plataformas ao abrir links.
+  const trackingParams = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid', 'gclid']);
+  const cleanQuery = Object.fromEntries(Object.entries(query).filter(([key]) => !trackingParams.has(key) && !key.startsWith('utm_')));
+  const unknown = Object.keys(cleanQuery).filter((key) => !disease.allowedParams.includes(key));
   if (unknown.length) {
     const error = new Error('Parâmetro(s) não aceito(s) para este conjunto: ' + unknown.join(', '));
     error.statusCode = 400;
@@ -77,7 +80,7 @@ export function validateDiseaseFilters(disease, query) {
     throw error;
   }
 
-  for (const [key, raw] of Object.entries(query)) {
+  for (const [key, raw] of Object.entries(cleanQuery)) {
     if (typeof raw !== 'string' || raw.length === 0 || raw.length > 500) {
       const error = new Error('Valor inválido para o parâmetro ' + key + '.');
       error.statusCode = 400;
