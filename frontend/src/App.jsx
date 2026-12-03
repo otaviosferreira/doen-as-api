@@ -125,26 +125,33 @@ function App() {
 
 
   async function handleMunicipalitySelect(place) {
-    const supportsMunicipalFilter=['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease);
+    const municipalDiseases=['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'];
+    const stateDisease=selectedDisease==='febre-amarela-epizootias';
     setMapNotice('');
     setMapRows([]);
     setMapSelected({...place,value:null,records:[],fields:[],error:null});
-    if (!supportsMunicipalFilter) {
-      setMapSelected({...place,value:null,records:[],fields:[],error:'Este conjunto da API não documenta filtro por município. Selecione Dengue, Zika, Chikungunya, Hanseníase, Leptospirose ou Doença de Chagas para consultar por código municipal.'});
+    if (!municipalDiseases.includes(selectedDisease) && !stateDisease) {
+      setMapSelected({...place,value:null,records:[],fields:[],error:'O conjunto de febre amarela (humanos e primatas) não oferece filtro territorial documentado. Ele pode ser consultado em “Consultar dados”, mas não pode ser associado a um município no mapa.'});
       return;
     }
     setMapDetailLoading(true);
     try {
-      // A malha do IBGE usa 7 dígitos; o SINAN id_municip usa os 6 dígitos do município notificante.
       const ibgeCode=String(place.code||'').replace(/\D/g,'');
-      const sinanCode=ibgeCode.length===7?ibgeCode.slice(0,6):ibgeCode;
-      if(sinanCode.length!==6) throw new Error('Código municipal inválido para consulta ao SINAN.');
       const allRecords=[];
       const pageSize=1000;
       let offset=0,complete=true;
       for(let page=0;page<20;page++) {
-        const params={id_municip:sinanCode,limit:pageSize,offset,campos:'nu_notific'};
-        if(['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease)) params.nu_ano=year;
+        const params={limit:pageSize,offset};
+        if(stateDisease) {
+          params.uf_ocor=BRAZIL_STATES.find(uf=>uf.id===mapUF)?.abbr;
+          params.ano_ocor=year;
+        } else {
+          const sinanCode=ibgeCode.length===7?ibgeCode.slice(0,6):ibgeCode;
+          if(sinanCode.length!==6) throw new Error('Código municipal inválido para consulta ao SINAN.');
+          params.id_municip=sinanCode;
+          params.campos='nu_notific';
+          params.nu_ano=year;
+        }
         const response=await api.get('/doencas/'+selectedDisease+'/dados',{params,timeout:90000});
         const batch=extractRows(response.data);
         allRecords.push(...batch);
@@ -153,15 +160,16 @@ function App() {
         if(page===19) complete=false;
       }
       const count=allRecords.length;
-      setMapRows(count?[{code:ibgeCode,value:count,records:count}]:[]);
-      setMapSelected({...place,value:count,records:allRecords.slice(0,5),recordCount:count,complete,fields:allRecords[0]?Object.keys(allRecords[0]).slice(0,10):[],diseaseName:currentDisease?.name||selectedDisease,year});
-      if(!count) setMapNotice('A consulta oficial não retornou notificações para este município e ano. Isso não significa ausência absoluta de doença; significa apenas que a consulta não encontrou registros.');
+      if(!stateDisease) setMapRows(count?[{code:ibgeCode,value:count,records:count}]:[]);
+      const stateLabel=BRAZIL_STATES.find(uf=>uf.id===mapUF)?.name||'Estado selecionado';
+      setMapSelected({...place,name:stateDisease?stateLabel+' (total estadual)':place.name,code:stateDisease?mapUF:ibgeCode,value:count,records:allRecords.slice(0,5),recordCount:count,complete,fields:allRecords[0]?Object.keys(allRecords[0]).slice(0,10):[],diseaseName:currentDisease?.name||selectedDisease,year,scope:stateDisease?'UF':'Município'});
+      if(!count) setMapNotice('A consulta oficial não retornou notificações para este recorte. Isso não comprova ausência da doença; significa que nenhum registro foi encontrado com os filtros enviados.');
     } catch(error) {
-      setMapSelected({...place,value:null,records:[],fields:[],error:error.response?.data?.error?.message || error.message || 'Não foi possível consultar este município.'});
+      setMapSelected({...place,value:null,records:[],fields:[],error:error.response?.data?.error?.message || error.message || 'Não foi possível consultar este recorte.'});
     } finally {setMapDetailLoading(false);}
   }
 
-  async function loadEpidemiologicalMap() {
+  async function loadEpidemiologicalMap(stateId=mapUF) {
     setMapLoading(true); setMapError(''); setMapNotice(''); setMapGeo(null); setMapRows([]); setMapSelected(null);
     try {
       const [geometry,municipalities]=await Promise.all([
@@ -191,6 +199,7 @@ function App() {
     setResult(null);
     const filters = {};
     if (year && ['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease)) filters.nu_ano = year;
+    if (year && selectedDisease === 'febre-amarela-epizootias') filters.ano_ocor = year;
     if (locationParam && locationValue.trim()) filters[locationParam] = locationValue.trim().toUpperCase();
     filters.limit = '100';
 
@@ -339,7 +348,7 @@ function App() {
                     {diseases.map(item => <option value={item.slug} key={item.slug}>{item.name}</option>)}
                   </select>
                   {currentDisease && <div className="endpoint-note"><strong>{currentDisease.category}</strong><span>{currentDisease.endpoint}</span></div>}
-                  {['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease) && <>
+                  {['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas','febre-amarela-epizootias'].includes(selectedDisease) && <>
                     <label className="form-label mt-3">Ano de referência</label>
                     <input className="form-control" inputMode="numeric" maxLength="4" pattern="[0-9]{4}" value={year} onChange={e => setYear(e.target.value)} placeholder="Ex.: 2024" />
                   </>}
@@ -380,9 +389,10 @@ function App() {
               <section className="page-heading"><div><div className="eyebrow">VIGILÂNCIA TERRITORIAL</div><h1>Mapa epidemiológico</h1><p>Malhas oficiais do IBGE e registros consultados na API do Ministério da Saúde.</p></div></section>
               <section className="panel live-map-controls"><div className="map-filters">
                 <label className="map-state-filter">Pesquisar estado
-                  <input className="form-control" type="search" value={mapStateSearch} onChange={e=>setMapStateSearch(e.target.value)} placeholder="Digite o nome ou a sigla (ex.: Bahia ou BA)" aria-label="Pesquisar estado por nome ou sigla"/>
-                  <select className="form-select" value={mapUF} onChange={e=>{setMapUF(e.target.value);setMapSelected(null);}}>
-                    {filteredMapStates.length?filteredMapStates.map(uf=><option key={uf.id} value={uf.id}>{uf.name} ({uf.abbr})</option>):<option value={mapUF}>{BRAZIL_STATES.find(uf=>uf.id===mapUF)?.name||'Estado atual'} ({BRAZIL_STATES.find(uf=>uf.id===mapUF)?.abbr||'—'})</option>}
+                  <input className="form-control" type="search" list="brazil-state-options" value={mapStateSearch} onChange={e=>{const value=e.target.value;setMapStateSearch(value);const match=BRAZIL_STATES.find(uf=>uf.name.toLocaleLowerCase('pt-BR')===value.trim().toLocaleLowerCase('pt-BR')||uf.abbr.toLowerCase()===value.trim().toLowerCase());if(match){setMapUF(match.id);loadEpidemiologicalMap(match.id);}}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();const match=filteredMapStates[0];if(match){setMapUF(match.id);setMapStateSearch(match.name);loadEpidemiologicalMap(match.id);}}}} placeholder="Digite Bahia, BA, São Paulo..." aria-label="Pesquisar estado por nome ou sigla"/>
+                  <datalist id="brazil-state-options">{BRAZIL_STATES.map(uf=><option key={uf.id} value={uf.name}>{uf.abbr}</option>)}{BRAZIL_STATES.map(uf=><option key={'sigla-'+uf.id} value={uf.abbr}>{uf.name}</option>)}</datalist>
+                  <select className="form-select" value={mapUF} onChange={e=>{setMapUF(e.target.value);setMapSelected(null);const uf=BRAZIL_STATES.find(item=>item.id===e.target.value);if(uf)setMapStateSearch(uf.name);loadEpidemiologicalMap(e.target.value);}}>
+                    {BRAZIL_STATES.map(uf=><option key={uf.id} value={uf.id}>{uf.name} ({uf.abbr})</option>)}
                   </select>
                   {!filteredMapStates.length&&<small className="map-state-empty">Nenhum estado encontrado. Pesquise pelo nome ou sigla.</small>}
                 </label>
@@ -396,7 +406,7 @@ function App() {
                   <div className="map-legend"><span><i className="legend-low"/> Menor</span><span><i className="legend-mid"/> Intermediário</span><span><i className="legend-high"/> Maior</span><span><i className="legend-none"/> Sem dado</span></div>
                 </section>
                 <section className="panel map-details live-map-details"><h2>{mapSelected?.name || 'Detalhes do território'}</h2>
-                  {mapSelected?<><div className="meta-tags"><span>IBGE: {mapSelected.code}</span><span>{mapSelected.diseaseName||currentDisease?.name||selectedDisease}</span><span>Ano: {mapSelected.year||year}</span></div>{mapDetailLoading?<Loading/>:mapSelected.error?<div className="alert alert-warning">{mapSelected.error}</div>:<><div className={mapSelected.recordCount>0?'alert alert-success':'alert alert-secondary'}><strong>{mapSelected.recordCount>0?'Com notificações registradas':'Nenhuma notificação retornada'}</strong><div>{formatNumber(mapSelected.recordCount??0)} notificação(ões) encontradas para {mapSelected.name}, em {mapSelected.year||year}.</div></div>{mapSelected.complete===false&&<p className="text-warning">Resultado parcial: limite de páginas atingido.</p>}{mapSelected.fields?.length>0&&<div className="municipality-fields">{mapSelected.fields.map(field=><span key={field}>{field}</span>)}</div>}</>}</>:<p>Selecione um município no mapa ou na lista para consultar o nome, a situação e a quantidade de notificações da doença escolhida.</p>}
+                  {mapSelected?<><div className="meta-tags"><span>{mapSelected.scope==='UF'?'UF':'IBGE'}: {mapSelected.code}</span><span>{mapSelected.diseaseName||currentDisease?.name||selectedDisease}</span><span>Ano: {mapSelected.year||year}</span></div>{mapDetailLoading?<Loading/>:mapSelected.error?<div className="alert alert-warning">{mapSelected.error}</div>:<><div className={mapSelected.recordCount>0?'alert alert-success':'alert alert-secondary'}><strong>{mapSelected.recordCount>0?'Com notificações registradas':'Nenhuma notificação retornada'}</strong><div>{formatNumber(mapSelected.recordCount??0)} registro(s) encontrados para {mapSelected.name}, em {mapSelected.year||year}.</div></div>{mapSelected.complete===false&&<p className="text-warning">Resultado parcial: limite de páginas atingido.</p>}{mapSelected.fields?.length>0&&<div className="municipality-fields">{mapSelected.fields.map(field=><span key={field}>{field}</span>)}</div>}</>}</>:<p>Selecione um município no mapa ou na lista para consultar o nome, a situação e a quantidade de notificações da doença escolhida.</p>}
                   <hr/><h3>Resumo da consulta</h3><div className="map-kpi"><span>Municípios na malha</span><strong>{mapGeo?.features?.length?formatNumber(mapGeo.features.length):'—'}</strong></div><div className="map-kpi"><span>Municípios consultados</span><strong>{mapRows.length?formatNumber(mapRows.length):'—'}</strong></div><small>Áreas sem correspondência permanecem sem valor. A escala não representa risco ou incidência populacional.</small>
                 </section>
               </div>
