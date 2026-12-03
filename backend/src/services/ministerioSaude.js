@@ -8,7 +8,7 @@ export class MinisterioSaudeError extends Error {
 }
 
 export function createMinisterioSaudeService({
-  baseUrl = process.env.MINISTERIO_SAUDE_API_URL || 'https://apidadosabertos.saude.gov.br',
+  baseUrl = process.env.MINISTERIO_SAUDE_API_URL || 'https://apidadosabertos.saude.gov.br/v1',
   fetchImpl = globalThis.fetch,
   timeoutMs = Number(process.env.API_TIMEOUT_MS || 20000)
 } = {}) {
