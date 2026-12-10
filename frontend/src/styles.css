@@ -1,13 +1,4 @@
 
-/* Visualização territorial 3D acessível e controles de leitura */
-.map-view-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.map-3d-stage{perspective:1100px;perspective-origin:50% 42%;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#e2f3ef 0%,#f4f9f7 68%)}
-.map-3d{transform:rotateX(48deg) rotateZ(-2deg) scale(.9);transform-origin:50% 50%;filter:drop-shadow(0 8px 0 #8dbdb4) drop-shadow(0 15px 0 #6faaa1) drop-shadow(0 23px 0 #4c8e88) drop-shadow(0 31px 18px #164e4930);transition:transform .45s ease,filter .45s ease}
-.map-3d .municipality-shape{stroke:#f7fffc;stroke-width:1.35}
-.map-3d .municipality-shape:hover{filter:brightness(1.12) drop-shadow(0 0 2px #0b7068)}
-.map-3d .municipality-shape.selected{stroke:#083e48;stroke-width:2.8}
-@media(prefers-reduced-motion:reduce){.map-3d{transition:none}}
-@media(max-width:760px){.map-3d{transform:rotateX(38deg) scale(.96)}.map-view-actions{justify-content:flex-start}}
 
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
@@ -332,3 +323,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .panel,.result-summary>div{box-shadow:none;break-inside:avoid}
  body{background:#fff}
 }
+
+/* Visualização territorial 3D acessível e controles de leitura */
+.map-view-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.map-3d-stage{perspective:1100px;perspective-origin:50% 42%;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#e2f3ef 0%,#f4f9f7 68%)}
+.map-3d{transform:rotateX(48deg) rotateZ(-2deg) scale(.9);transform-origin:50% 50%;filter:drop-shadow(0 8px 0 #8dbdb4) drop-shadow(0 15px 0 #6faaa1) drop-shadow(0 23px 0 #4c8e88) drop-shadow(0 31px 18px #164e4930);transition:transform .45s ease,filter .45s ease}
+.map-3d .municipality-shape{stroke:#f7fffc;stroke-width:1.35}
+.map-3d .municipality-shape:hover{filter:brightness(1.12) drop-shadow(0 0 2px #0b7068)}
+.map-3d .municipality-shape.selected{stroke:#083e48;stroke-width:2.8}
+@media(prefers-reduced-motion:reduce){.map-3d{transition:none}}
+@media(max-width:760px){.map-3d{transform:rotateX(38deg) scale(.96)}.map-view-actions{justify-content:flex-start}}
