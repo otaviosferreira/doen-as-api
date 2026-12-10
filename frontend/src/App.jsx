@@ -184,9 +184,35 @@ function App() {
         return {...feature,properties:{...props,nome:namesByCode.get(code)||props.nome||props.NM_MUN||props.name||'Município '+code}};
       })};
       setMapGeo(namedGeo);
-      setMapNotice('Malha municipal carregada. Clique em um município para consultar as notificações registradas na API do Ministério da Saúde para o ano selecionado.');
+
+      // Somente conjuntos com filtro estadual documentado são consultados em lote.
+      const stateAbbr=BRAZIL_STATES.find(uf=>uf.id===stateId)?.abbr;
+      const supportsStateFilter=['hanseniase','leptospirose','doenca-de-chagas'].includes(selectedDisease);
+      if(supportsStateFilter && stateAbbr) {
+        const statewideRecords=[];
+        let complete=true;
+        for(let pageIndex=0;pageIndex<5;pageIndex++) {
+          const response=await api.get('/doencas/'+selectedDisease+'/dados',{params:{sg_uf:stateAbbr,nu_ano:year,limit:1000,offset:pageIndex*1000},timeout:90000});
+          const batch=extractRows(response.data);
+          statewideRecords.push(...batch);
+          if(batch.length<1000) break;
+          if(pageIndex===4) complete=false;
+        }
+        const grouped=new Map();
+        statewideRecords.forEach(record=>{
+          const rawCode=record.id_municip??record.ID_MUNIC??record.idMunicip;
+          if(rawCode===undefined||rawCode===null||String(rawCode).trim()==='') return;
+          const code=String(rawCode).replace(/\\D/g,'').slice(0,6);
+          if(code.length!==6) return;
+          grouped.set(code,(grouped.get(code)||0)+1);
+        });
+        setMapRows([...grouped.entries()].map(([code,value])=>({code,value,records:value})));
+        setMapNotice('Dados estaduais carregados pela API oficial e agrupados pelo campo id_municip. O mapa mostra registros retornados por município; esse campo identifica o município informado no conjunto e não deve ser interpretado automaticamente como residência do paciente.'+(complete?'':' A consulta atingiu o limite de 5.000 registros e pode estar incompleta.')+' Total retornado nesta consulta: '+formatNumber(statewideRecords.length)+'.');
+      } else {
+        setMapNotice('Malha municipal carregada. Para este conjunto, a API não oferece filtro estadual documentado para carregar todos os municípios em lote. Selecione um município para consultar individualmente quando houver filtro municipal disponível.');
+      }
     } catch(error) {
-      setMapError(error.response?.data?.error?.message || error.message || 'Não foi possível carregar a malha oficial do IBGE. Tente novamente.');
+      setMapError(error.response?.data?.error?.message || error.message || 'Não foi possível carregar a malha oficial do IBGE ou consultar os dados.');
     } finally { setMapLoading(false); }
   }
 
@@ -457,7 +483,7 @@ const BRAZIL_STATES = [
 {id:'12',abbr:'AC',name:'Acre'},{id:'27',abbr:'AL',name:'Alagoas'},{id:'16',abbr:'AP',name:'Amapá'},{id:'13',abbr:'AM',name:'Amazonas'},{id:'29',abbr:'BA',name:'Bahia'},{id:'23',abbr:'CE',name:'Ceará'},{id:'53',abbr:'DF',name:'Distrito Federal'},{id:'32',abbr:'ES',name:'Espírito Santo'},{id:'52',abbr:'GO',name:'Goiás'},{id:'21',abbr:'MA',name:'Maranhão'},{id:'51',abbr:'MT',name:'Mato Grosso'},{id:'50',abbr:'MS',name:'Mato Grosso do Sul'},{id:'31',abbr:'MG',name:'Minas Gerais'},{id:'15',abbr:'PA',name:'Pará'},{id:'25',abbr:'PB',name:'Paraíba'},{id:'41',abbr:'PR',name:'Paraná'},{id:'26',abbr:'PE',name:'Pernambuco'},{id:'22',abbr:'PI',name:'Piauí'},{id:'33',abbr:'RJ',name:'Rio de Janeiro'},{id:'24',abbr:'RN',name:'Rio Grande do Norte'},{id:'43',abbr:'RS',name:'Rio Grande do Sul'},{id:'11',abbr:'RO',name:'Rondônia'},{id:'14',abbr:'RR',name:'Roraima'},{id:'42',abbr:'SC',name:'Santa Catarina'},{id:'35',abbr:'SP',name:'São Paulo'},{id:'28',abbr:'SE',name:'Sergipe'},{id:'17',abbr:'TO',name:'Tocantins'}
 ];
 function MunicipalityChoropleth({geo,rows,selected,onSelect}) {
-  const features=geo.features||[];const values=new Map(rows.map(r=>[String(r.code),r.value]));const points=[];
+  const features=geo.features||[];const values=new Map(rows.map(r=>[String(r.code).slice(0,6),r.value]));const points=[];
   function walk(c){if(typeof c[0]==='number'){points.push(c);return;}c.forEach(walk);}
   features.forEach(f=>walk(f.geometry.coordinates));
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
@@ -478,7 +504,7 @@ function MunicipalityChoropleth({geo,rows,selected,onSelect}) {
         {features.map((f,i)=><option key={getCode(f)||i} value={getCode(f)||''}>{municipalityName(f)}</option>)}
       </select>
     </label>
-    <div className="municipality-map-wrap"><svg className="municipality-map" viewBox={'0 0 '+w+' '+h} role="img" aria-label="Mapa municipal oficial, selecione um município">{features.map((f,i)=>{const code=getCode(f),value=values.get(code),name=municipalityName(f);return <path key={code||i} d={pathFor(f.geometry)} fill={color(value)} className={selected?.code===code?'municipality-shape selected':'municipality-shape'} stroke="#ffffff" strokeWidth="1.15" vectorEffect="non-scaling-stroke" onClick={()=>onSelect({code,name,value:value??null})}><title>{name+' · IBGE '+(code||'não identificado')+' · '+(value===undefined?'Sem dado':formatNumber(value))}</title></path>;})}</svg></div>
+    <div className="municipality-map-wrap"><svg className="municipality-map" viewBox={'0 0 '+w+' '+h} role="img" aria-label="Mapa municipal oficial, selecione um município">{features.map((f,i)=>{const code=getCode(f),value=values.get(String(code||'').slice(0,6)),name=municipalityName(f);return <path key={code||i} d={pathFor(f.geometry)} fill={color(value)} className={selected?.code===code?'municipality-shape selected':'municipality-shape'} stroke="#ffffff" strokeWidth="1.15" vectorEffect="non-scaling-stroke" onClick={()=>onSelect({code,name,value:value??null})}><title>{name+' · IBGE '+(code||'não identificado')+' · '+(value===undefined?'Sem dado':formatNumber(value))}</title></path>;})}</svg></div>
   </div>;
 }
 
