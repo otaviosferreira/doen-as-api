@@ -210,7 +210,7 @@ function App() {
         statewideRecords.forEach(record=>{
           const rawCode=record.id_municip??record.ID_MUNIC??record.idMunicip;
           if(rawCode===undefined||rawCode===null||String(rawCode).trim()==='') return;
-          const code=String(rawCode).replace(/\\D/g,'').slice(0,6);
+          const code=String(rawCode).replace(/\D/g,'').slice(0,6);
           if(code.length!==6) return;
           grouped.set(code,(grouped.get(code)||0)+1);
         });
@@ -225,7 +225,7 @@ function App() {
   }
 
   async function runPeriodComparison() {
-    if (!currentDisease || !canComparePeriod || !/^\\d{4}$/.test(compareFrom) || !/^\\d{4}$/.test(compareTo) || compareFrom === compareTo) {
+    if (!currentDisease || !canComparePeriod || !/^\d{4}$/.test(compareFrom) || !/^\d{4}$/.test(compareTo) || compareFrom === compareTo) {
       setComparisonError('Escolha dois anos diferentes e válidos para este conjunto.');
       return;
     }
@@ -453,8 +453,8 @@ function App() {
               <section className="panel period-compare-panel">
                 <div className="panel-heading"><div><h2>Comparar períodos</h2><p>Consulta o mesmo conjunto em dois anos e aplica o filtro territorial informado acima, quando disponível.</p></div></div>
                 <div className="period-compare-controls">
-                  <label>Período inicial<input className="form-control" inputMode="numeric" maxLength="4" value={compareFrom} onChange={e=>setCompareFrom(e.target.value.replace(/\\D/g,''))}/></label>
-                  <label>Período final<input className="form-control" inputMode="numeric" maxLength="4" value={compareTo} onChange={e=>setCompareTo(e.target.value.replace(/\\D/g,''))}/></label>
+                  <label>Período inicial<input className="form-control" inputMode="numeric" maxLength="4" value={compareFrom} onChange={e=>setCompareFrom(e.target.value.replace(/\D/g,''))}/></label>
+                  <label>Período final<input className="form-control" inputMode="numeric" maxLength="4" value={compareTo} onChange={e=>setCompareTo(e.target.value.replace(/\D/g,''))}/></label>
                   <button className="btn btn-primary-custom" type="button" onClick={runPeriodComparison} disabled={!canComparePeriod || comparisonLoading || !currentDisease}>{comparisonLoading?'Consultando os dois períodos…':'Comparar anos'}</button>
                 </div>
                 {!canComparePeriod && <p className="muted-note">Este conjunto não possui filtro anual documentado na configuração atual da API.</p>}
