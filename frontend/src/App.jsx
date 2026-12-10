@@ -73,6 +73,13 @@ function App() {
   const [mapSelected, setMapSelected] = useState(null);
   const [mapDetailLoading, setMapDetailLoading] = useState(false);
   const [map3D, setMap3D] = useState(false);
+  const [compareFrom, setCompareFrom] = useState('2023');
+  const [compareTo, setCompareTo] = useState('2024');
+  const [comparison, setComparison] = useState(null);
+  const [comparisonLoading, setComparisonLoading] = useState(false);
+  const [comparisonError, setComparisonError] = useState('');
+  const canComparePeriod = ['dengue','zika','chikungunya','hanseniase','leptospirose','doenca-de-chagas','febre-amarela-epizootias'].includes(selectedDisease);
+
 
   const filteredMapStates = BRAZIL_STATES.filter(uf => (uf.name + ' ' + uf.abbr).toLocaleLowerCase('pt-BR').includes(mapStateSearch.toLocaleLowerCase('pt-BR').trim()));
   const currentDisease = diseases.find(item => item.slug === selectedDisease);
@@ -215,6 +222,40 @@ function App() {
     } catch(error) {
       setMapError(error.response?.data?.error?.message || error.message || 'Não foi possível carregar a malha oficial do IBGE ou consultar os dados.');
     } finally { setMapLoading(false); }
+  }
+
+  async function runPeriodComparison() {
+    if (!currentDisease || !canComparePeriod || !/^\\d{4}$/.test(compareFrom) || !/^\\d{4}$/.test(compareTo) || compareFrom === compareTo) {
+      setComparisonError('Escolha dois anos diferentes e válidos para este conjunto.');
+      return;
+    }
+    setComparisonLoading(true);
+    setComparisonError('');
+    setComparison(null);
+    const yearField = selectedDisease === 'febre-amarela-epizootias' ? 'ano_ocor' : 'nu_ano';
+    const baseFilters = {};
+    if (locationParam && locationValue.trim()) baseFilters[locationParam] = locationValue.trim().toUpperCase();
+    try {
+      const periods = await Promise.all([compareFrom, compareTo].map(async period => {
+        const response = await api.post('/doencas/' + selectedDisease + '/consultas', {
+          ...baseFilters,
+          [yearField]: period,
+          limit: '1000'
+        });
+        return {
+          year: period,
+          records: extractRows(response.data?.data).length,
+          sourceUrl: response.data?.sourceUrl || '',
+          fetchedAt: response.data?.fetchedAt || null
+        };
+      }));
+      setComparison({ disease: currentDisease.name, periods, location: locationValue || 'Todas as localidades', fetchedAt: new Date().toISOString() });
+      await loadHistory();
+    } catch (error) {
+      setComparisonError(error.response?.data?.error?.message || error.message || 'Não foi possível comparar os períodos.');
+    } finally {
+      setComparisonLoading(false);
+    }
   }
 
   async function runQuery(event) {
@@ -409,6 +450,17 @@ function App() {
                 </form>
                 <div className="panel source-panel"><div className="source-big-icon">⌁</div><h3>Fonte dos dados</h3><p>Ministério da Saúde — API de Dados Abertos</p><div className="source-detail"><span>Origem</span><strong>apidadosabertos.saude.gov.br</strong></div><div className="source-detail"><span>Persistência</span><strong>Supabase PostgreSQL</strong></div><div className="source-detail"><span>Privacidade</span><strong>Dados públicos agregados</strong></div><small>Esta plataforma tem finalidade informativa e acadêmica. Não realiza diagnóstico.</small></div>
               </div>
+              <section className="panel period-compare-panel">
+                <div className="panel-heading"><div><h2>Comparar períodos</h2><p>Consulta o mesmo conjunto em dois anos e aplica o filtro territorial informado acima, quando disponível.</p></div></div>
+                <div className="period-compare-controls">
+                  <label>Período inicial<input className="form-control" inputMode="numeric" maxLength="4" value={compareFrom} onChange={e=>setCompareFrom(e.target.value.replace(/\\D/g,''))}/></label>
+                  <label>Período final<input className="form-control" inputMode="numeric" maxLength="4" value={compareTo} onChange={e=>setCompareTo(e.target.value.replace(/\\D/g,''))}/></label>
+                  <button className="btn btn-primary-custom" type="button" onClick={runPeriodComparison} disabled={!canComparePeriod || comparisonLoading || !currentDisease}>{comparisonLoading?'Consultando os dois períodos…':'Comparar anos'}</button>
+                </div>
+                {!canComparePeriod && <p className="muted-note">Este conjunto não possui filtro anual documentado na configuração atual da API.</p>}
+                {comparisonError && <div className="alert alert-warning mt-3 mb-0">{comparisonError}</div>}
+                {comparison && <><p className="muted-note mt-3 mb-2">{comparison.disease} · {comparison.location} · Cada período mostra até 1.000 registros retornados pela API; os valores não devem ser interpretados como total epidemiológico.</p><div className="chart-wrap"><ResponsiveContainer width="100%" height={250}><BarChart data={comparison.periods}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="year"/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="records" name="Registros retornados" fill="#12a69c" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div><div className="period-compare-summary">{comparison.periods.map(item=><div key={item.year}><small>{item.year}</small><strong>{formatNumber(item.records)}</strong><span>registros retornados</span></div>)}</div></>}
+              </section>
               {result && <section className="results-section">
                 <div className="results-heading"><div><div className="eyebrow">RESPOSTA DA API OFICIAL</div><h2>Resultado: {result.disease?.name}</h2><p>Referência: {result.referencePeriod || 'Não informada'} · Consulta registrada no histórico.</p></div><span className="success-pill">✓ Consulta registrada</span></div>
                 <div className="result-summary"><div><small>Registros retornados</small><strong>{formatNumber(rows.length)}</strong></div><div><small>Período de referência</small><strong>{result.referencePeriod || '—'}</strong></div><div><small>Identificador</small><strong className="id-value">{result.consultationId}</strong></div></div>
