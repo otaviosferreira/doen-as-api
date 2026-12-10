@@ -333,3 +333,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .map-3d .municipality-shape.selected{stroke:#083e48;stroke-width:2.8}
 @media(prefers-reduced-motion:reduce){.map-3d{transition:none}}
 @media(max-width:760px){.map-3d{transform:rotateX(38deg) scale(.96)}.map-view-actions{justify-content:flex-start}}
+
+
+/* Comparação interativa de períodos consultados na fonte oficial */
+.period-compare-panel{margin:16px 0;padding:20px}
+.period-compare-controls{display:grid;grid-template-columns:repeat(2,minmax(120px,180px)) minmax(180px,240px);gap:12px;align-items:end}
+.period-compare-controls label{display:flex;flex-direction:column;gap:6px;font-size:10px;font-weight:700;color:#40566f}
+.period-compare-controls .btn{min-height:39px}
+.period-compare-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.period-compare-summary div{display:flex;flex-direction:column;gap:4px;padding:13px;border:1px solid #e2eceb;border-radius:10px;background:#f7fbfa}
+.period-compare-summary small{font-size:10px;color:#6d8291}
+.period-compare-summary strong{font-size:22px;color:#087e78}
+.period-compare-summary span{font-size:9px;color:#8295a4}
+@media(max-width:600px){.period-compare-controls{grid-template-columns:1fr}.period-compare-summary{grid-template-columns:1fr}}
