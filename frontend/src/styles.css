@@ -248,3 +248,76 @@ h1,h2,h3{font-family:Manrope,sans-serif;letter-spacing:-.6px;color:#172b45}
 .map-state-filter{display:flex;flex-direction:column;gap:7px;min-width:220px}
 .map-state-filter input{min-width:0}
 .map-state-empty{color:#a15c00;font-size:11px;line-height:1.35}
+
+
+/* Refinamento visual inspirado na documentação de experiência do HealthData Brasil */
+:root{--health-ink:#123047;--health-muted:#6d8291;--health-teal:#087e78;--health-mint:#dff4ef;--health-line:#e2eceb;--health-bg:#f3f8f7}
+body{background:var(--health-bg);color:var(--health-ink)}
+.sidebar{background:linear-gradient(180deg,#092d3a 0%,#0d3d48 100%);box-shadow:8px 0 30px #0b34400c}
+.brand-mark{background:linear-gradient(145deg,#16a895,#087e78);box-shadow:0 8px 20px #12a99535}
+.nav-button.active{background:#ffffff16;box-shadow:inset 3px 0 #52d6bd}
+.nav-icon{color:#69d5c1}
+.main-area{background:linear-gradient(180deg,#f7fbfa 0%,#f2f7f6 100%)}
+.topbar{background:#ffffffed;backdrop-filter:blur(14px);border-color:#e5eeec}
+.content-wrap{max-width:1500px}
+.hero-banner{background:radial-gradient(circle at 82% 18%,#2ab6a23d,transparent 30%),linear-gradient(115deg,#092f3d 0%,#0b5660 58%,#087e78 100%);box-shadow:0 18px 42px #0b53601a}
+.hero-data-card{border-color:#b7f4e35c;background:linear-gradient(145deg,#ffffff30,#ffffff0c)}
+.stat-card,.panel,.catalog-card,.integration-strip{border-color:var(--health-line);box-shadow:0 8px 28px #123d4a08}
+.stat-card{border-radius:16px;transition:transform .2s,box-shadow .2s}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 13px 30px #123d4a12}
+.stat-icon,.tile-icon,.recent-icon,.about-icon,.source-big-icon{background:#e6f5f1;color:#087e78}
+.panel{border-radius:16px}
+.page-heading h1{color:#123849}
+.eyebrow{color:#078779}
+.btn-primary-custom{background:linear-gradient(120deg,#078779,#0b9d8b);border-color:#078779;box-shadow:0 7px 16px #087e7826}
+.btn-primary-custom:hover{background:#076d68;border-color:#076d68}
+.form-control:focus,.form-select:focus{border-color:#56b9aa;box-shadow:0 0 0 .2rem #13a58b1a}
+.category-pill,.panel-tag{background:#e5f5f1;color:#087e78}
+.disease-tile{border-radius:12px}
+.disease-tile:hover{border-color:#6bc8b8;box-shadow:0 8px 20px #087e7812}
+.integration-strip{border-radius:16px}
+.integration-heading .eyebrow{color:#087e78}
+.integration-status{background:#e7f7f1;color:#087e68}
+.step-number{background:#e3f5f0;color:#087e78}
+.info-strip{background:#eaf6f3;border-color:#d5ebe5;border-radius:13px}
+.info-icon{background:#d6eee7;color:#087e78}
+.success-pill{background:#e7f7f0;color:#087e68}
+.result-summary>div{border-color:var(--health-line);border-radius:13px}
+.result-summary strong{color:#0c6e68}
+.data-table th{background:#edf6f3;color:#52736f}
+.data-table td{border-color:#edf2f0}
+.municipality-map-wrap{background:radial-gradient(circle at 50% 45%,#f0faf7,#f8fbfa 70%);border:1px solid #e2efeb;border-radius:14px;padding:10px}
+.municipality-shape{cursor:pointer;transition:fill .15s,opacity .15s}
+.municipality-shape:hover{stroke:#0b7068;stroke-width:2.2;opacity:.88}
+.municipality-shape.selected{stroke:#073f49;stroke-width:2.8}
+.map-details{border-radius:16px}
+.map-legend i{border-radius:50%}
+.limitations-panel{background:#edf7f4;border-color:#d9ebe5;border-radius:16px}
+.limitations-panel .eyebrow{color:#087e78}
+.result-actions{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;margin:0 0 16px;background:#fff;border:1px solid var(--health-line);border-radius:13px}
+.result-source-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#42645f;font-size:11px}
+.result-source-meta small{color:#8a9d9a}
+.source-live-dot{width:8px;height:8px;border-radius:50%;background:#1eae83;box-shadow:0 0 0 4px #1eae831c}
+.result-action-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.result-action-buttons .btn{font-size:11px;padding:9px 13px}
+.source-footnote{line-height:1.8}
+.footer{border-top:1px solid #e5eeec;margin-top:24px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #22a89555;outline-offset:2px}
+@media(max-width:760px){
+ .hero-banner{padding:26px 22px;min-height:250px}
+ .hero-art{right:-115px;opacity:.32}
+ .hero-copy{max-width:100%}
+ .integration-steps{align-items:flex-start;flex-direction:column}
+ .step-arrow{display:none}
+ .integration-step small{max-width:none}
+ .result-actions{align-items:flex-start;flex-direction:column}
+ .result-action-buttons{width:100%}
+ .result-action-buttons .btn{flex:1}
+}
+@media print{
+ .sidebar,.topbar,.page-heading,.query-layout,.result-action-buttons,.footer{display:none!important}
+ .main-area{margin:0!important}
+ .content-wrap{max-width:none;padding:0}
+ .panel,.result-summary>div{box-shadow:none;break-inside:avoid}
+ body{background:#fff}
+}
