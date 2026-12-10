@@ -72,6 +72,7 @@ function App() {
   const [mapNotice, setMapNotice] = useState('');
   const [mapSelected, setMapSelected] = useState(null);
   const [mapDetailLoading, setMapDetailLoading] = useState(false);
+  const [map3D, setMap3D] = useState(false);
 
   const filteredMapStates = BRAZIL_STATES.filter(uf => (uf.name + ' ' + uf.abbr).toLocaleLowerCase('pt-BR').includes(mapStateSearch.toLocaleLowerCase('pt-BR').trim()));
   const currentDisease = diseases.find(item => item.slug === selectedDisease);
@@ -265,6 +266,23 @@ function App() {
     }));
   }, [rows]);
 
+  const categoryChart = useMemo(() => {
+    if (!rows.length) return { field: '', data: [] };
+    const excluded = /(^id$|^id_|codigo|c[oó]digo|cep|cpf|cns|^nu_notific$)/i;
+    const candidates = Object.keys(rows[0]).filter(key => !excluded.test(key));
+    let best = null;
+    for (const field of candidates) {
+      const values = rows.map(row => row[field]).filter(value => value !== null && value !== undefined && String(value).trim() !== '');
+      if (!values.length || values.some(value => typeof value === 'object')) continue;
+      const counts = new Map();
+      values.forEach(value => { const label = String(value).trim(); counts.set(label, (counts.get(label) || 0) + 1); });
+      if (counts.size < 2 || counts.size > 20) continue;
+      const score = counts.size <= 12 ? 2 : 1;
+      if (!best || score > best.score) best = { field, score, data: [...counts.entries()].map(([categoria, registros]) => ({ categoria, registros })).sort((a,b)=>b.registros-a.registros).slice(0,12) };
+    }
+    return best ? { field: best.field, data: best.data } : { field: '', data: [] };
+  }, [rows]);
+
   const activePage = NAV.find(item => item.id === page)?.label || 'Visão geral';
 
   return (
@@ -434,8 +452,8 @@ function App() {
                 <div className="map-action-wrap"><button className="btn btn-primary-custom" onClick={loadEpidemiologicalMap} disabled={mapLoading}>{mapLoading?'Carregando…':'Atualizar mapa'}</button></div>
               </div><div className="map-source-line"><span>Malha territorial: IBGE</span><span>Dados epidemiológicos: Ministério da Saúde</span></div></section>
               <div className="live-map-layout">
-                <section className="panel live-map-panel"><div className="panel-heading"><div><h2>{BRAZIL_STATES.find(x=>x.id===mapUF)?.name || 'Brasil'} · municípios</h2><p>Selecione um município para consultar o valor encontrado.</p></div><span className="panel-tag">MALHA OFICIAL</span></div>
-                  {mapLoading?<Loading/>:mapError?<div className="alert alert-warning">{mapError}</div>:mapGeo?<><MunicipalityChoropleth geo={mapGeo} rows={mapRows} selected={mapSelected} onSelect={handleMunicipalitySelect}/>{mapNotice&&<div className="alert alert-warning mt-3">{mapNotice}</div>}</>:<EmptyState text="Carregue a malha do IBGE e consulte os dados oficiais."/>}
+                <section className="panel live-map-panel"><div className="panel-heading"><div><h2>{BRAZIL_STATES.find(x=>x.id===mapUF)?.name || 'Brasil'} · municípios</h2><p>Selecione um município para consultar o valor encontrado.</p></div><div className="map-view-actions"><button type="button" className={'btn btn-sm '+(map3D?'btn-primary-custom':'btn-outline-secondary')} onClick={()=>setMap3D(value=>!value)} aria-pressed={map3D}>{map3D?'Visão 3D ativada':'Ativar visão 3D'}</button><span className="panel-tag">MALHA OFICIAL</span></div></div>
+                  {mapLoading?<Loading/>:mapError?<div className="alert alert-warning">{mapError}</div>:mapGeo?<><MunicipalityChoropleth geo={mapGeo} rows={mapRows} selected={mapSelected} onSelect={handleMunicipalitySelect} mode3D={map3D}/>{mapNotice&&<div className="alert alert-warning mt-3">{mapNotice}</div>}</>:<EmptyState text="Carregue a malha do IBGE e consulte os dados oficiais."/>}
                   <div className="map-legend"><span><i className="legend-low"/> Menor</span><span><i className="legend-mid"/> Intermediário</span><span><i className="legend-high"/> Maior</span><span><i className="legend-none"/> Sem dado</span></div>
                 </section>
                 <section className="panel map-details live-map-details"><h2>{mapSelected?.name || 'Detalhes do território'}</h2>
@@ -455,7 +473,7 @@ function App() {
                 <div className="export-actions"><button className="btn btn-primary-custom" disabled={!result||!rows.length} onClick={()=>exportRowsCsv(rows,'saude-dados-'+selectedDisease+'-'+year+'.csv')}>⇩ Exportar CSV agregado</button><button className="btn btn-outline-secondary" disabled={!result||!rows.length} onClick={()=>copyRowsCsv(rows)}>▢ Copiar CSV</button></div><small className="muted-note">A exportação inclui somente os registros retornados pela API e não cria estimativas.</small>
               </section>
               <div className="indicator-cards"><StatCard label="Registros retornados" value={result?formatNumber(rows.length):'—'} detail={result?'Fonte oficial consultada':'Sem consulta'} icon="▤"/><StatCard label="Territórios identificáveis" value="—" detail="Aguardando campo territorial" icon="⌖"/><StatCard label="Fontes oficiais conectadas" value={result?'1':'0'} detail={result?'Consulta validada':'Nenhuma nesta sessão'} icon="⌁"/><StatCard label="Taxa calculável" value="Não" detail="Sem denominador populacional" icon="%"/></div>
-              <div className="dashboard-grid"><section className="panel"><h2>Distribuição no recorte consultado</h2>{numericChart.length?<div className="chart-wrap"><ResponsiveContainer width="100%" height={250}><BarChart data={numericChart}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="periodo"/><YAxis/><Tooltip/><Bar dataKey="total" fill="#12a69c" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div>:<EmptyState text="Não há campos numéricos suficientes para construir uma distribuição confiável."/>}</section><section className="panel"><h2>Disponibilidade de campos</h2><p>{rows.length?'Campos presentes na resposta: '+resultKeys.join(', ')+'.':'Sexo, faixa etária, bairro, classificação de caso e população: não disponíveis sem consulta.'}</p><div className="map-warning">Notificações não são necessariamente casos confirmados. Incidência requer população compatível e fonte identificada. Disponibilidade de leitos não equivale à ocupação.</div></section></div>
+              <div className="dashboard-grid"><section className="panel"><h2>Distribuição dos registros retornados</h2>{categoryChart.data.length?<><p className="muted-note">Contagem de linhas por categoria do campo <strong>{categoryChart.field}</strong>. Não representa incidência nem total nacional.</p><div className="chart-wrap"><ResponsiveContainer width="100%" height={250}><BarChart data={categoryChart.data}><CartesianGrid strokeDasharray="3 3" vertical={false}/><XAxis dataKey="categoria" interval={0} angle={-15} textAnchor="end" height={65}/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="registros" name="Registros retornados" fill="#12a69c" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div></>:<EmptyState text="Não há campo categórico com quantidade de valores adequada para uma distribuição confiável."/>}</section><section className="panel"><h2>Disponibilidade de campos</h2><p>{rows.length?'Campos presentes na resposta: '+resultKeys.join(', ')+'.':'Sexo, faixa etária, bairro, classificação de caso e população: não disponíveis sem consulta.'}</p><div className="map-warning">Notificações não são necessariamente casos confirmados. Incidência requer população compatível e fonte identificada. Disponibilidade de leitos não equivale à ocupação.</div></section></div>
               <section className="panel calculator-panel"><h2>Indicadores & calculadora metodológica</h2><p className="muted-note">Insira valores hipotéticos para estudar a fórmula. Nenhum valor é carregado automaticamente como população oficial.</p><RateCalculator/></section>
             </>
           )}
@@ -482,7 +500,7 @@ function App() {
 const BRAZIL_STATES = [
 {id:'12',abbr:'AC',name:'Acre'},{id:'27',abbr:'AL',name:'Alagoas'},{id:'16',abbr:'AP',name:'Amapá'},{id:'13',abbr:'AM',name:'Amazonas'},{id:'29',abbr:'BA',name:'Bahia'},{id:'23',abbr:'CE',name:'Ceará'},{id:'53',abbr:'DF',name:'Distrito Federal'},{id:'32',abbr:'ES',name:'Espírito Santo'},{id:'52',abbr:'GO',name:'Goiás'},{id:'21',abbr:'MA',name:'Maranhão'},{id:'51',abbr:'MT',name:'Mato Grosso'},{id:'50',abbr:'MS',name:'Mato Grosso do Sul'},{id:'31',abbr:'MG',name:'Minas Gerais'},{id:'15',abbr:'PA',name:'Pará'},{id:'25',abbr:'PB',name:'Paraíba'},{id:'41',abbr:'PR',name:'Paraná'},{id:'26',abbr:'PE',name:'Pernambuco'},{id:'22',abbr:'PI',name:'Piauí'},{id:'33',abbr:'RJ',name:'Rio de Janeiro'},{id:'24',abbr:'RN',name:'Rio Grande do Norte'},{id:'43',abbr:'RS',name:'Rio Grande do Sul'},{id:'11',abbr:'RO',name:'Rondônia'},{id:'14',abbr:'RR',name:'Roraima'},{id:'42',abbr:'SC',name:'Santa Catarina'},{id:'35',abbr:'SP',name:'São Paulo'},{id:'28',abbr:'SE',name:'Sergipe'},{id:'17',abbr:'TO',name:'Tocantins'}
 ];
-function MunicipalityChoropleth({geo,rows,selected,onSelect}) {
+function MunicipalityChoropleth({geo,rows,selected,onSelect,mode3D=false}) {
   const features=geo.features||[];const values=new Map(rows.map(r=>[String(r.code).slice(0,6),r.value]));const points=[];
   function walk(c){if(typeof c[0]==='number'){points.push(c);return;}c.forEach(walk);}
   features.forEach(f=>walk(f.geometry.coordinates));
@@ -504,7 +522,7 @@ function MunicipalityChoropleth({geo,rows,selected,onSelect}) {
         {features.map((f,i)=><option key={getCode(f)||i} value={getCode(f)||''}>{municipalityName(f)}</option>)}
       </select>
     </label>
-    <div className="municipality-map-wrap"><svg className="municipality-map" viewBox={'0 0 '+w+' '+h} role="img" aria-label="Mapa municipal oficial, selecione um município">{features.map((f,i)=>{const code=getCode(f),value=values.get(String(code||'').slice(0,6)),name=municipalityName(f);return <path key={code||i} d={pathFor(f.geometry)} fill={color(value)} className={selected?.code===code?'municipality-shape selected':'municipality-shape'} stroke="#ffffff" strokeWidth="1.15" vectorEffect="non-scaling-stroke" onClick={()=>onSelect({code,name,value:value??null})}><title>{name+' · IBGE '+(code||'não identificado')+' · '+(value===undefined?'Sem dado':formatNumber(value))}</title></path>;})}</svg></div>
+    <div className={mode3D?"municipality-map-wrap map-3d-stage":"municipality-map-wrap"}><svg className={mode3D?"municipality-map map-3d":"municipality-map" viewBox={'0 0 '+w+' '+h} role="img" aria-label="Mapa municipal oficial, selecione um município">{features.map((f,i)=>{const code=getCode(f),value=values.get(String(code||'').slice(0,6)),name=municipalityName(f);return <path key={code||i} d={pathFor(f.geometry)} fill={color(value)} className={selected?.code===code?'municipality-shape selected':'municipality-shape'} stroke="#ffffff" strokeWidth="1.15" vectorEffect="non-scaling-stroke" onClick={()=>onSelect({code,name,value:value??null})}><title>{name+' · IBGE '+(code||'não identificado')+' · '+(value===undefined?'Sem dado':formatNumber(value))}</title></path>;})}</svg></div>
   </div>;
 }
 
